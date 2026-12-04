@@ -1,12 +1,14 @@
 """Incremental state management."""
 
 from abc import ABC, abstractmethod
+from datetime import datetime
 import json
 import logging
 from typing import Any, ClassVar
 from urllib.parse import urlparse
 
 import boto3
+from botocore.exceptions import ClientError
 
 from viadot.orchestration.dbt.state_store import retry_on_s3_error
 
@@ -84,7 +86,7 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
     def __init__(self, *args, **kwargs: dict) -> None:
         """Initialize the S3IncrementalStore with given state path and credentials."""
         super().__init__(*args, **kwargs)
-        self.bucket, self.key = self._parse_path(self.state_path)
+        self.bucket, self.key = self._parse_path(self.incremental_path)
         self.client = self._create_client()
 
     def _create_client(self):
@@ -214,3 +216,17 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
         etag = resp["ETag"].strip('"')
         logger.info("Incremental state read.")
         return data, etag
+
+
+def build_incremental_state(
+    cursor_column_name: str,
+    primary_key_column_name: str,
+    cursor_column_current_value: datetime | None = None,
+    cursor_column_minimal_value: datetime | None = None,
+):
+    return {
+        "cursor_column": cursor_column_name,
+        "cursor_column_current_value": cursor_column_current_value,
+        "cursor_column_minimal_value": cursor_column_minimal_value,
+        "primary_key_column": primary_key_column_name,
+    }
