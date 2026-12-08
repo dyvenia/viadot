@@ -243,7 +243,7 @@ def build_incremental_state(
         primary_key_column_name(str): Name of a column used as a primary key.
         cursor_column_current_value(datetime): Timestamp representing largest value in
             the cursor column.
-        cursor_column_minimal_value(datetime): Timestamp representing largest value in
+        cursor_column_minimal_value(datetime): Timestamp representing smallest value in
             the cursor column.
 
     Returns:
