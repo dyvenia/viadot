@@ -1,4 +1,4 @@
-FROM python:3.10-slim-bullseye AS base
+FROM python:3.10-slim-bookworm AS base
 
 COPY --from=ghcr.io/astral-sh/uv:0.10.8 /uv /uvx /bin/
 
@@ -24,7 +24,9 @@ RUN groupadd docker && \
 # unixodbc: used by pyodbc
 # libgeos-dev: used by Shapely
 # gcc: used by pandas
-RUN apt update -q && yes | apt install -q gnupg vim curl git unixodbc libgeos-dev gcc
+RUN apt-get update -q && \
+    apt-get install -q -y gnupg vim curl git unixodbc libgeos-dev gcc && \
+    rm -rf /var/lib/apt/lists/*
 
 # Turn off package manager caches.
 ENV PIP_NO_CACHE_DIR=${PIP_NO_CACHE_DIR}
@@ -39,16 +41,19 @@ ENV USER=viadot
 ENV HOME="/home/$USER"
 ENV PATH="$HOME/.local/bin:$PATH"
 
-# Fix for old SQL Servers still using TLS < 1.2
-RUN chmod +rwx /usr/lib/ssl/openssl.cnf && \
-    sed -i 's/SECLEVEL=2/SECLEVEL=1/g' /usr/lib/ssl/openssl.cnf
+# Fix for old SQL Servers
+RUN cnf=/etc/ssl/openssl.cnf && \
+    grep -q '^\[openssl_init\]' "$cnf" && \
+    ! grep -q '^ssl_conf' "$cnf" && \
+    sed -i '/^\[openssl_init\]/a ssl_conf = ssl_sect' "$cnf" && \
+    printf '\n[ssl_sect]\nsystem_default = system_default_sect\n\n[system_default_sect]\nMinProtocol = TLSv1.2\nCipherString = DEFAULT:@SECLEVEL=0\n' >> "$cnf"
 
 # ODBC -- make sure to pin driver version as it's reflected in odbcinst.ini
-RUN curl -sSL -O https://packages.microsoft.com/config/debian/$(grep VERSION_ID /etc/os-release | cut -d '"' -f 2 | cut -d '.' -f 1)/packages-microsoft-prod.deb && \
+RUN curl -fsSL -O https://packages.microsoft.com/config/debian/$(grep VERSION_ID /etc/os-release | cut -d '"' -f 2 | cut -d '.' -f 1)/packages-microsoft-prod.deb && \
     dpkg -i packages-microsoft-prod.deb && \
     rm packages-microsoft-prod.deb && \
     apt-get update && \
-    apt install -q -y libsqliteodbc odbc-postgresql && \
+    apt-get install -q -y libsqliteodbc odbc-postgresql && \
     ACCEPT_EULA=Y apt-get install -y msodbcsql18=18.6.2.1-1 && \
     ACCEPT_EULA=Y apt-get install -y mssql-tools18=18.6.2.1-1 && \
     apt-get clean && \
