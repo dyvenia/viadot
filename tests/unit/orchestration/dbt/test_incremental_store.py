@@ -40,7 +40,7 @@ def _client_error(code: str) -> ClientError:
 
 
 def _make_store(data: dict | None = None, etag: str = "etag1") -> S3IncrementalStore:
-    """Return an S3StateStore with a mocked boto3 client."""
+    """Return an S3IncrementalStore with a mocked boto3 client."""
     body = json.dumps(data or {}).encode()
     mock_client = MagicMock()
     mock_client.get_object.side_effect = lambda **kwargs: {
