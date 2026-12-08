@@ -28,7 +28,7 @@ from viadot.orchestration.prefect.utils import (
 )
 @with_flow_timeout_param()
 @with_state_tracking_and_downstream_triggering(node_name_param="table")
-def salesforce_to_redshift_spectrum_incremental(  # ignore PLR0913
+def salesforce_to_redshift_spectrum_incremental(  # noqa
     to_path: str,
     schema_name: str,
     table: str,
@@ -159,5 +159,5 @@ def salesforce_to_redshift_spectrum_incremental(  # ignore PLR0913
         cursor_column_current_value=cursor_current_value,
         cursor_column_minimal_value=cursor_minimal_value,
     )
-    incremental_store.update(table_incremental_state=incremental_state)
+    incremental_store.write(table_incremental_state=incremental_state)
     logger.info("Incremental state updated.")
