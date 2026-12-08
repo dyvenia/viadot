@@ -28,7 +28,7 @@ from viadot.orchestration.prefect.utils import (
 )
 @with_flow_timeout_param()
 @with_state_tracking_and_downstream_triggering(node_name_param="table")
-def salesforce_to_redshift_spectrum_incremental(
+def salesforce_to_redshift_spectrum_incremental(  # ignore PLR0913
     to_path: str,
     schema_name: str,
     table: str,
@@ -96,9 +96,13 @@ def salesforce_to_redshift_spectrum_incremental(
             the Salesforce table. Defaults to None.
         chunk_size (int, optional): The number of rows to be fetched in each chunk.
             Defaults to None.
+
+    Raises:
+        ClientError: in case something goes wrong when trying to read incremental state
+            and it's not expected error telling that file does not exist.
     """
     logger = get_run_logger()
-    logger.info("Starting salesforce extraction. Executing incremental load.")
+    logger.info("Starting Salesforce extraction. Executing incremental load.")
     aws_credentials = get_source_credentials(aws_config_key)
     incremental_store = S3IncrementalStore(
         store_type="s3",
@@ -108,7 +112,7 @@ def salesforce_to_redshift_spectrum_incremental(
     cursor_current_value = None
     cursor_minimal_value = None
     try:
-        data, etag = incremental_store.read()
+        data, _etag = incremental_store.read()
         cursor_current_value = data["cursor_current_value"]
         query += f" WHERE {cursor_column} > {cursor_current_value}"
     except ClientError as exc:
@@ -130,7 +134,7 @@ def salesforce_to_redshift_spectrum_incremental(
     )
     chunk_count = 0
     for i, chunk_df in enumerate(chunks):
-        logger.info(f"chunk df shape={chunk_df.shape}")
+        logger.info(f"Processing chunk number {i}; chunk_df.shape={chunk_df.shape}.")
         df_to_redshift_spectrum(
             df=chunk_df,
             to_path=to_path,

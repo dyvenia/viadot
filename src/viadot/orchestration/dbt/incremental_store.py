@@ -4,11 +4,11 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 import json
 import logging
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 from urllib.parse import urlparse
 
 import boto3
-from botocore.exceptions import ClientError
+from botocore.client import BaseClient
 
 from viadot.orchestration.dbt.state_store import retry_on_s3_error
 
@@ -27,7 +27,7 @@ class IncrementalStore(ABC):
         if store_type is not None:
             IncrementalStore._registry[store_type] = cls
 
-    def __new__(cls, store_type: str, *_args: list, **_kwargs: dict):
+    def __new__(cls, store_type: str, *_args: list, **_kwargs: dict) -> Self:
         """Create an instance of the appropriate subclass based on the store_type."""
         if cls is IncrementalStore:
             subclass = cls._registry.get(store_type)
@@ -81,7 +81,7 @@ class IncrementalStore(ABC):
 
 
 class S3IncrementalStore(IncrementalStore, store_type="s3"):
-    """A class for managing deployment state storage in S3."""
+    """A class for managing incremental state storage in S3."""
 
     def __init__(self, *args, **kwargs: dict) -> None:
         """Initialize the S3IncrementalStore with given state path and credentials."""
@@ -89,7 +89,12 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
         self.bucket, self.key = self._parse_path(self.incremental_path)
         self.client = self._create_client()
 
-    def _create_client(self):
+    def _create_client(self) -> BaseClient:
+        """Create client for interacting with S3.
+
+        Returns:
+            BaseClient: Client interacting with S3.
+        """
         logger.info("Creating S3 client with provided AWS credentials.")
 
         if not self.credentials:
@@ -121,7 +126,7 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
         Raises:
             ValueError: If the provided URI does not use S3.
         """
-        logger.info("Parsing S3 URI ...")
+        logger.info("Parsing S3 URI...")
         parsed = urlparse(s3_uri)
 
         if parsed.scheme != "s3":
@@ -131,6 +136,7 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
         bucket = parsed.netloc
         key = parsed.path.lstrip("/")
 
+        logger.info("S3 URI parsed.")
         return bucket, key
 
     @retry_on_s3_error(
@@ -138,24 +144,25 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
         max_retries=3,
         reraise_as={"PreconditionFailed": FileExistsError},
     )
-    def create(self, table_incremental_state: dict) -> dict:
+    def create(self, table_incremental_state: dict) -> None:
         """Create a new incremental state file in S3.
 
         Args:
             table_incremental_state: A dictionary representing the incremental state of
                 a single table.
         """
-        logger.info("Creating new incremental state file...")
+        logger.info(f"Creating new incremental state file for {self.key}...")
         body = json.dumps(
             table_incremental_state, indent=4, ensure_ascii=False, separators=(",", ":")
         ).encode("utf-8")
-        return self.client.put_object(
+        self.client.put_object(
             Bucket=self.bucket,
             Key=self.key,
             Body=body,
             ContentType="application/json",
             IfNoneMatch="*",
         )
+        logger.info(f"Incremental state for {self.key} created.")
 
     def write(self, table_incremental_state: dict) -> None:
         """Store incremental state in the incremental state store.
@@ -164,17 +171,15 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
         function will update the entry for ``node_state["table_name"]``.
 
         Args:
-            table_incremental_state: A dictionary representing the incremental state of
-                a single table.
+            table_incremental_state (dict): A dictionary representing the incremental
+                state of a single table.
         """
         try:
             self.update(table_incremental_state=table_incremental_state)
-            logger.info("Incremental status updated in S3.")
         except FileNotFoundError:
             logger.info("Incremental state file not found in S3. Creating new file.")
             try:
                 self.create(table_incremental_state=table_incremental_state)
-                logger.info("Incremental status created in S3.")
             except FileExistsError:
                 logger.info(
                     "Another write created file after initial read. Updating file..."
@@ -188,19 +193,26 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
         reraise_as={"NoSuchKey": FileNotFoundError},
     )
     def update(self, table_incremental_state: dict) -> dict:
-        """Update the incremental state file in S3 with the given state."""
+        """Update the incremental state file in S3 with the given state.
+
+        Args:
+            table_incremental_state (dict): A dictionary representing the incremental
+                state of a single table.
+        """
+        logger.info(f"Updating incremental state for {self.key}")
         previous_node_states, etag = self.read()
         new_node_states = {**previous_node_states, **table_incremental_state}
         body = json.dumps(
             new_node_states, indent=4, ensure_ascii=False, separators=(",", ":")
         ).encode("utf-8")
-        return self.client.put_object(
+        self.client.put_object(
             Bucket=self.bucket,
             Key=self.key,
             Body=body,
             ContentType="application/json",
             IfMatch=etag,
         )
+        logger.info(f"Incremental state for {self.key} updated.")
 
     def read(self) -> tuple[dict, str]:
         """Read incremental state file from S3 and return it along with its etag.
@@ -221,9 +233,23 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
 def build_incremental_state(
     cursor_column_name: str,
     primary_key_column_name: str,
-    cursor_column_current_value: datetime | None = None,
-    cursor_column_minimal_value: datetime | None = None,
-):
+    cursor_column_current_value: datetime,
+    cursor_column_minimal_value: datetime,
+) -> dict:
+    """Build dictionary representing table's incremental state.
+
+    Args:
+        cursor_column_name(str): Name of a column used as a cursor.
+        primary_key_column_name(str): Name of a column used as a primary key.
+        cursor_column_current_value(datetime): Timestamp representing largest value in
+            the cursor column.
+        cursor_column_minimal_value(datetime): Timestamp representing largest value in
+            the cursor column.
+
+    Returns:
+        tuple[dict, str]: Tuple consisting of dictionary representing table's
+            incremental state and its etag.
+    """
     return {
         "cursor_column": cursor_column_name,
         "cursor_column_current_value": cursor_column_current_value,
