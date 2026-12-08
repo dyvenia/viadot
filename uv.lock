@@ -8024,7 +8024,7 @@ wheels = [
 
 [[package]]
 name = "viadot2"
-version = "2.16.1"
+version = "2.16.2"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
