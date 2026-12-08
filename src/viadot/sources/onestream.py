@@ -119,7 +119,8 @@ class OneStream(Source):
 
         Raises:
             RuntimeError: If the HTTP response status indicates failure.
-            ValueError: If the response is invalid JSON, null, or not a JSON object.
+            ValueError: If the response is invalid JSON or null.
+            TypeError: If the JSON response is not a dict.
             KeyError: If the expected response key is missing.
         """
         if not response.ok:
@@ -137,7 +138,7 @@ class OneStream(Source):
                 f"OneStream API returned non-JSON response (HTTP {response.status_code}): "
                 f"{response.text[:500]!r}"
             )
-            self.logger.error(msg)
+            self.logger.exception(msg)
             raise ValueError(msg) from exc
 
         if json_response is None:
@@ -153,7 +154,7 @@ class OneStream(Source):
                 f"{str(json_response)[:500]!r}"
             )
             self.logger.error(msg)
-            raise ValueError(msg)
+            raise TypeError(msg)
 
         if adapter_response_key not in json_response:
             msg = (
