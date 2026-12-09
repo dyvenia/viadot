@@ -50,6 +50,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
     salesforce_table: str | None = None,
     columns: list[str] | None = None,
     chunk_size: int | None = None,
+    date_format: str | None = None,
 ) -> None:
     """Extract data from Salesforce API and load it into AWS Redshift Spectrum.
 
@@ -96,6 +97,8 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
             the Salesforce table. Defaults to None.
         chunk_size (int, optional): The number of rows to be fetched in each chunk.
             Defaults to None.
+        date_format (str, optional): Date format in case when cursor column's date is
+            string. Defaults to None.
 
     Raises:
         ClientError: in case something goes wrong when trying to read incremental state
@@ -149,8 +152,18 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
             credentials_secret=credentials_secret,
         )
         chunk_count += 1
-        cursor_current_value = max(cursor_current_value, chunk_df[cursor_column].max())
-        cursor_minimal_value = min(cursor_minimal_value, chunk_df[cursor_column].min())
+        max_value = (
+            chunk_df[cursor_column].max()
+            if not date_format
+            else chunk_df[cursor_column].max().strptime(date_format)
+        )
+        min_value = (
+            chunk_df[cursor_column].min()
+            if not date_format
+            else chunk_df[cursor_column].min().strptime(date_format)
+        )
+        cursor_current_value = max(cursor_current_value, max_value)
+        cursor_minimal_value = min(cursor_minimal_value, min_value)
     logger.info(f"Processed {chunk_count} chunks.")
     logger.info(f"Updating incremental state store for {table}")
     incremental_state = build_incremental_state(
