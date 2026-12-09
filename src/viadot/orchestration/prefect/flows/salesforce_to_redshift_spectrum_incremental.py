@@ -1,6 +1,6 @@
 """Extract data from Salesforce API and load it into AWS Redshift Spectrum."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from botocore.exceptions import ClientError
@@ -51,7 +51,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
     salesforce_table: str | None = None,
     columns: list[str] | None = None,
     chunk_size: int | None = None,
-    date_format: str | None = None,
+    date_format: str | None = "%Y-%m-%dT%H:%M:%S.%f%z",
 ) -> None:
     """Extract data from Salesforce API and load it into AWS Redshift Spectrum.
 
@@ -99,7 +99,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         chunk_size (int, optional): The number of rows to be fetched in each chunk.
             Defaults to None.
         date_format (str, optional): Date format in case when cursor column's date is
-            string. Defaults to None.
+            string. Defaults to "%Y-%m-%dT%H:%M:%S.%f%z".
 
     Raises:
         ClientError: in case something goes wrong when trying to read incremental state
@@ -154,16 +154,12 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
             credentials_secret=credentials_secret,
         )
         chunk_count += 1
-        max_value = (
-            chunk_df[cursor_column].max()
-            if not date_format
-            else datetime.strptime(chunk_df[cursor_column].max(), date_format)
-        )
-        min_value = (
-            chunk_df[cursor_column].min()
-            if not date_format
-            else datetime.strptime(chunk_df[cursor_column].min(), date_format)
-        )
+        max_value = datetime.strptime(
+            chunk_df[cursor_column].max(), date_format
+        ).astimezone(UTC)
+        min_value = datetime.strptime(
+            chunk_df[cursor_column].min(), date_format
+        ).astimezone(UTC)
         cursor_current_value = (
             max(cursor_current_value, max_value)
             if cursor_current_value is not None
@@ -179,8 +175,8 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
     incremental_state = build_incremental_state(
         cursor_column_name=cursor_column,
         primary_key_column_name=primary_key_column,
-        cursor_column_current_value=cursor_current_value,
-        cursor_column_minimal_value=cursor_minimal_value,
+        cursor_column_current_value=cursor_current_value.strftime(format=date_format),
+        cursor_column_minimal_value=cursor_current_value.strftime(format=date_format),
     )
     incremental_store.write(table_incremental_state=incremental_state)
     logger.info("Incremental state updated.")

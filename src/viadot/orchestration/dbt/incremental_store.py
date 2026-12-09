@@ -233,18 +233,18 @@ class S3IncrementalStore(IncrementalStore, store_type="s3"):
 def build_incremental_state(
     cursor_column_name: str,
     primary_key_column_name: str,
-    cursor_column_current_value: datetime,
-    cursor_column_minimal_value: datetime,
+    cursor_column_current_value: str,
+    cursor_column_minimal_value: str,
 ) -> dict:
     """Build dictionary representing table's incremental state.
 
     Args:
         cursor_column_name(str): Name of a column used as a cursor.
         primary_key_column_name(str): Name of a column used as a primary key.
-        cursor_column_current_value(datetime): Timestamp representing largest value in
-            the cursor column.
-        cursor_column_minimal_value(datetime): Timestamp representing smallest value in
-            the cursor column.
+        cursor_column_current_value(str): String representing timestamp with largest
+            value in the cursor column.
+        cursor_column_minimal_value(str): String representing timestamp with smallest
+            value in the cursor column.
 
     Returns:
         tuple[dict, str]: Tuple consisting of dictionary representing table's
