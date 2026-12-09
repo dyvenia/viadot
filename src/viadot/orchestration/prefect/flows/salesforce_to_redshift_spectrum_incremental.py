@@ -164,8 +164,16 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
             if not date_format
             else datetime.strptime(chunk_df[cursor_column].min(), date_format)
         )
-        cursor_current_value = max(cursor_current_value, max_value)
-        cursor_minimal_value = min(cursor_minimal_value, min_value)
+        cursor_current_value = (
+            max(cursor_current_value, max_value)
+            if cursor_current_value is not None
+            else max_value
+        )
+        cursor_minimal_value = (
+            min(cursor_minimal_value, min_value)
+            if cursor_minimal_value is not None
+            else min_value
+        )
     logger.info(f"Processed {chunk_count} chunks.")
     logger.info(f"Updating incremental state store for {table}")
     incremental_state = build_incremental_state(
