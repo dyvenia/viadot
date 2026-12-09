@@ -1,7 +1,6 @@
 """Incremental state management."""
 
 from abc import ABC, abstractmethod
-from datetime import datetime
 import json
 import logging
 from typing import Any, ClassVar, Self
