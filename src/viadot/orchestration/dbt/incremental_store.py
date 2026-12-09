@@ -233,7 +233,6 @@ def build_incremental_state(
     cursor_column_name: str,
     primary_key_column_name: str,
     cursor_column_current_value: str,
-    cursor_column_minimal_value: str,
 ) -> dict:
     """Build dictionary representing table's incremental state.
 
@@ -241,8 +240,6 @@ def build_incremental_state(
         cursor_column_name(str): Name of a column used as a cursor.
         primary_key_column_name(str): Name of a column used as a primary key.
         cursor_column_current_value(str): String representing timestamp with largest
-            value in the cursor column.
-        cursor_column_minimal_value(str): String representing timestamp with smallest
             value in the cursor column.
 
     Returns:
@@ -252,6 +249,5 @@ def build_incremental_state(
     return {
         "cursor_column": cursor_column_name,
         "cursor_column_current_value": cursor_column_current_value,
-        "cursor_column_minimal_value": cursor_column_minimal_value,
         "primary_key_column": primary_key_column_name,
     }
