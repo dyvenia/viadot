@@ -1086,8 +1086,18 @@ class TestTriggerDownstreamNodes:
 
         mock_run.assert_has_calls(
             [
-                call(name="transform-flow/dbt_int_orders", timeout=0, tags=None),
-                call(name="transform-flow/dbt_int_items", timeout=0, tags=None),
+                call(
+                    name="transform-flow/dbt_int_orders",
+                    timeout=0,
+                    tags=None,
+                    idempotency_key=None,
+                ),
+                call(
+                    name="transform-flow/dbt_int_items",
+                    timeout=0,
+                    tags=None,
+                    idempotency_key=None,
+                ),
             ]
         )
         assert mock_run.call_count == 2
@@ -1163,19 +1173,32 @@ class TestTriggerDownstreamNodes:
             lambda deployments_dir: {"raw_products"},
         )
 
-        with pytest.raises(
-            MissingStateEntryError, match=r"int_order_items: raw_products"
-        ):
-            trigger_downstream_nodes.fn(
-                node_name="raw_orders",
-                manifest=manifest,
-                state_path="s3://bucket/node-state.json",
-                state_store_credentials={"token": "x"},
-            )
+        runtime_task = MagicMock()
+        monkeypatch.setattr(f"{_MODULE}.task_run", runtime_task)
 
-        mock_run.assert_called_once_with(
-            name="Transform and Catalog/dbt_int_orders", timeout=0, tags=None
-        )
+        # Two attempts of one trigger, followed by an independent trigger.
+        for task_run_id in ("task-a", "task-a", "task-b"):
+            runtime_task.id = task_run_id
+            with pytest.raises(
+                MissingStateEntryError, match=r"int_order_items: raw_products"
+            ):
+                trigger_downstream_nodes.fn(
+                    node_name="raw_orders",
+                    manifest=manifest,
+                    state_path="s3://bucket/node-state.json",
+                    state_store_credentials={"token": "x"},
+                )
+
+        deployment = "Transform and Catalog/dbt_int_orders"
+        assert mock_run.call_args_list == [
+            call(
+                name=deployment,
+                timeout=0,
+                tags=None,
+                idempotency_key=f"dbt-downstream:{task_run_id}:{deployment}",
+            )
+            for task_run_id in ("task-a", "task-a", "task-b")
+        ]
 
     def test_warns_and_continues_when_downstream_deployment_missing(
         self, monkeypatch, manifest
@@ -1208,8 +1231,18 @@ class TestTriggerDownstreamNodes:
 
         mock_run.assert_has_calls(
             [
-                call(name="transform-flow/dbt_int_orders", timeout=0, tags=None),
-                call(name="transform-flow/dbt_int_items", timeout=0, tags=None),
+                call(
+                    name="transform-flow/dbt_int_orders",
+                    timeout=0,
+                    tags=None,
+                    idempotency_key=None,
+                ),
+                call(
+                    name="transform-flow/dbt_int_items",
+                    timeout=0,
+                    tags=None,
+                    idempotency_key=None,
+                ),
             ]
         )
         assert mock_run.call_count == 2
