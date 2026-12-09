@@ -52,6 +52,9 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
     columns: list[str] | None = None,
     chunk_size: int | None = None,
     date_format: str | None = "%Y-%m-%dT%H:%M:%S.%f%z",
+    cursor_current_value: str = "1970-01-01T00:00:00.000+0000",
+    cursor_start_value: str | None = None,
+    cursor_end_value: str | None = None,
 ) -> None:
     """Extract data from Salesforce API and load it into AWS Redshift Spectrum.
 
@@ -100,35 +103,45 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
             Defaults to None.
         date_format (str, optional): Date format in case when cursor column's date is
             string. Defaults to "%Y-%m-%dT%H:%M:%S.%f%z".
+        cursor_current_value (str, optional): Value used as current value for cursor
+            column. Initialized to provide initial (lowest possible) timestamp for
+            filtering. Defaults to "1970-01-01T00:00:00.000+0000".
+        cursor_column_start_value (str | None, optional): Starting value in cursor
+            column for range in case backfill needs to be executed. Defaults to None.
+        cursor_column_end_value (str | None, optional): Ending value in cursor
+            column for range in case backfill needs to be executed. Defaults to None.
 
     Raises:
         ClientError: in case something goes wrong when trying to read incremental state
             and it's not expected error telling that file does not exist.
     """
     logger = get_run_logger()
-    logger.info("Starting Salesforce extraction. Executing incremental load.")
+    logger.info("Starting Salesforce extraction.")
     aws_credentials = get_source_credentials(aws_config_key)
     incremental_store = S3IncrementalStore(
         store_type="s3",
         incremental_path=incremental_state_path,
         credentials=aws_credentials,
     )
-    cursor_current_value = None
-    cursor_minimal_value = None
-    try:
-        data, _etag = incremental_store.read()
-        cursor_current_value = data["cursor_column_current_value"]
-        query += f" WHERE {cursor_column} > {cursor_current_value}"
-        cursor_current_value = datetime.strptime(
-            cursor_current_value, date_format
-        ).astimezone(UTC)
-    except ClientError as exc:
-        if exc.response["Error"]["Code"] == "NoSuchKey":
-            logger.info(
-                f"No incremental state found in the store for {table}. Executing new load and creating new incremental state file."
-            )
-        else:
-            raise
+    if cursor_start_value and cursor_end_value:
+        logger.info("Executing backfill.")
+        query += f" WHERE {cursor_column} BETWEEN {cursor_start_value} AND {cursor_end_value}"
+    else:
+        logger.info("Executing incremental load.")
+        try:
+            data, _etag = incremental_store.read()
+            cursor_current_value = data["cursor_column_current_value"]
+            query += f" WHERE {cursor_column} > {cursor_current_value}"
+            cursor_current_value = datetime.strptime(
+                cursor_current_value, date_format
+            ).astimezone(UTC)
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "NoSuchKey":
+                logger.info(
+                    f"No incremental state found in the store for {table}. Executing new load and creating new incremental state file."
+                )
+            else:
+                raise
     logger.info(f"Executing query: {query}.")
     chunks = salesforce_to_df(
         salesforce_credentials_secret=salesforce_credentials_secret,
@@ -157,30 +170,23 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
             credentials_secret=credentials_secret,
         )
         chunk_count += 1
-        max_value = datetime.strptime(
-            chunk_df[cursor_column].max(), date_format
-        ).astimezone(UTC)
-        min_value = datetime.strptime(
-            chunk_df[cursor_column].min(), date_format
-        ).astimezone(UTC)
-        cursor_current_value = (
-            max(cursor_current_value, max_value)
-            if cursor_current_value is not None
-            else max_value
-        )
-        cursor_minimal_value = (
-            min(cursor_minimal_value, min_value)
-            if cursor_minimal_value is not None
-            else min_value
-        )
+        if not cursor_start_value and not cursor_end_value:
+            cursor_current_value = max(
+                cursor_current_value,
+                datetime.strptime(
+                    chunk_df[cursor_column].max(), date_format
+                ).astimezone(UTC),
+            )
     logger.info(f"Processed {chunk_count} chunks.")
-    logger.info(f"Updating incremental state store for {table}")
-    incremental_state = build_incremental_state(
-        cursor_column_name=cursor_column,
-        primary_key_column_name=primary_key_column,
-        cursor_column_current_value=cursor_current_value.strftime(format=date_format),
-        cursor_column_minimal_value=cursor_current_value.strftime(format=date_format),
-    )
-    logger.info(f"Writing incremental state: {incremental_state}")
-    incremental_store.write(table_incremental_state=incremental_state)
-    logger.info("Incremental state updated.")
+    if not cursor_start_value and not cursor_end_value:
+        logger.info(f"Updating incremental state store for {table}")
+        incremental_state = build_incremental_state(
+            cursor_column_name=cursor_column,
+            primary_key_column_name=primary_key_column,
+            cursor_column_current_value=cursor_current_value.strftime(
+                format=date_format
+            ),
+        )
+        logger.info(f"Writing incremental state: {incremental_state}")
+        incremental_store.write(table_incremental_state=incremental_state)
+        logger.info("Incremental state updated.")
