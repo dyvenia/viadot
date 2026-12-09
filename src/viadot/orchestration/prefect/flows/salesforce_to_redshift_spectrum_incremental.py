@@ -1,5 +1,6 @@
 """Extract data from Salesforce API and load it into AWS Redshift Spectrum."""
 
+from datetime import datetime
 from typing import Literal
 
 from botocore.exceptions import ClientError
@@ -156,12 +157,12 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         max_value = (
             chunk_df[cursor_column].max()
             if not date_format
-            else chunk_df[cursor_column].max().strptime(date_format)
+            else datetime.strptime(chunk_df[cursor_column].max(), date_format)
         )
         min_value = (
             chunk_df[cursor_column].min()
             if not date_format
-            else chunk_df[cursor_column].min().strptime(date_format)
+            else datetime.strptime(chunk_df[cursor_column].min(), date_format)
         )
         cursor_current_value = max(cursor_current_value, max_value)
         cursor_minimal_value = min(cursor_minimal_value, min_value)
