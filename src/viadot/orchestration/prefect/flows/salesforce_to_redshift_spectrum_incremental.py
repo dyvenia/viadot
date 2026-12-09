@@ -119,6 +119,9 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         data, _etag = incremental_store.read()
         cursor_current_value = data["cursor_column_current_value"]
         query += f" WHERE {cursor_column} > {cursor_current_value}"
+        cursor_current_value = datetime.strptime(
+            cursor_current_value, date_format
+        ).astimezone(UTC)
     except ClientError as exc:
         if exc.response["Error"]["Code"] == "NoSuchKey":
             logger.info(
