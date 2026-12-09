@@ -178,5 +178,6 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         cursor_column_current_value=cursor_current_value.strftime(format=date_format),
         cursor_column_minimal_value=cursor_current_value.strftime(format=date_format),
     )
+    logger.info(f"Writing incremental state: {incremental_state}")
     incremental_store.write(table_incremental_state=incremental_state)
     logger.info("Incremental state updated.")
