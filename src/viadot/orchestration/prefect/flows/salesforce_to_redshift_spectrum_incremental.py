@@ -125,6 +125,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
             )
         else:
             raise
+    logger.info(f"Executing query: {query}.")
     chunks = salesforce_to_df(
         salesforce_credentials_secret=salesforce_credentials_secret,
         env=env,
