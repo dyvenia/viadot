@@ -125,7 +125,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
     )
     if cursor_start_value and cursor_end_value:
         logger.info("Executing backfill.")
-        query += f" WHERE {cursor_column} BETWEEN {cursor_start_value} AND {cursor_end_value}"
+        query += f" WHERE {cursor_column} BETWEEN TIMESTAMP {cursor_start_value} AND TIMESTAMP {cursor_end_value}"
     else:
         logger.info("Executing incremental load.")
         try:
