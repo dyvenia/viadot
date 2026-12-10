@@ -127,8 +127,8 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         logger.info("Executing incremental load.")
         try:
             data, _etag = incremental_store.read()
-            cursor_column_start_value = data["cursor_column_current_value"]
-            query += f" WHERE {cursor_column} > {cursor_column_start_value}"
+            cursor_column_current_value = data["cursor_column_current_value"]
+            query += f" WHERE {cursor_column} > {cursor_column_current_value}"
         except ClientError as exc:
             if exc.response["Error"]["Code"] == "NoSuchKey":
                 logger.info(
@@ -136,7 +136,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
                 )
             else:
                 raise
-    cursor_column_start_value = datetime.strptime(
+    cursor_column_current_value = datetime.strptime(
         cursor_column_start_value, date_format
     ).astimezone(UTC)
     logger.info(f"Executing query: {query}.")
@@ -168,7 +168,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         )
         chunk_count += 1
         if not cursor_column_end_value:
-            cursor_column_start_value = max(
+            cursor_column_current_value = max(
                 cursor_column_start_value,
                 datetime.strptime(
                     chunk_df[cursor_column].max(), date_format
@@ -180,7 +180,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         incremental_state = build_incremental_state(
             cursor_column_name=cursor_column,
             primary_key_column_name=primary_key_column,
-            cursor_column_current_value=cursor_column_start_value.strftime(
+            cursor_column_current_value=cursor_column_current_value.strftime(
                 format=date_format
             ),
         )
