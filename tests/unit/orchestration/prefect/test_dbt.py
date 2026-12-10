@@ -1176,7 +1176,6 @@ class TestTriggerDownstreamNodes:
         runtime_task = MagicMock()
         monkeypatch.setattr(f"{_MODULE}.task_run", runtime_task)
 
-        # Two attempts of one trigger, followed by an independent trigger.
         for task_run_id in ("task-a", "task-a", "task-b"):
             runtime_task.id = task_run_id
             with pytest.raises(
