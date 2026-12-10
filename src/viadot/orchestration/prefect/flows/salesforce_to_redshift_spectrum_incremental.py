@@ -169,7 +169,7 @@ def salesforce_to_redshift_spectrum_incremental(  # noqa
         chunk_count += 1
         if not cursor_column_end_value:
             cursor_column_current_value = max(
-                cursor_column_start_value,
+                cursor_column_current_value,
                 datetime.strptime(
                     chunk_df[cursor_column].max(), date_format
                 ).astimezone(UTC),
