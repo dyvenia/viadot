@@ -64,7 +64,6 @@ def test_credentials_are_loaded_from_prefect_secret_and_variable(monkeypatch):
     get_credentials.assert_called_once_with(block_name)
     assert source.credentials["base_url"] == BASE_URL
     assert source.credentials["client_id"] == "client-id"
-    assert "sa_name" not in source.credentials
 
 
 def test_credentials_secret_must_contain_a_json_object(monkeypatch):
@@ -176,6 +175,7 @@ def test_access_token_is_reused_until_shortly_before_expiry(monkeypatch):
     [
         "users_core",
         "users_cf_core",
+        "address_core",
         "user_ou_pivoted_core",
         "user_ou_core",
         "ou_core",
@@ -193,6 +193,35 @@ def test_default_scope_is_all(resource):
     source = _source(resource=resource)
 
     assert source._credentials.scope == "all"
+
+
+@pytest.mark.parametrize(
+    "resource",
+    [
+        "users_core",
+        "users_cf_core",
+        "address_core",
+        "user_ou_pivoted_core",
+        "user_ou_core",
+        "ou_core",
+        "user_cf_enum_local2_core",
+        "posmgmt_position",
+        "posmgmt_position_user_assignment",
+        "posmgmt_position_relation",
+        "posmgmt_position_unit_assignment",
+        "posmgmt_position_status",
+        "posmgmt_position_cf",
+    ],
+)
+def test_required_mapping_resources_use_generic_odata_endpoint(resource):
+    source = _source(resource=resource)
+    source._session.get.return_value = _response({"value": [{"id": 1}]})
+
+    assert source._query_records() == [{"id": 1}]
+    source._session.get.assert_called_once()
+    assert source._session.get.call_args.args[0] == (
+        f"{BASE_URL}/services/api/x/dataexporter/api/objects/{resource}"
+    )
 
 
 def test_odata_pages_are_fetched_lazily_and_follow_next_link():

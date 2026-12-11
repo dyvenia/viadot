@@ -50,9 +50,9 @@ class Cornerstone(Source):
 
     Client credentials may be passed explicitly, loaded from a viadot ``config_key``,
     or retrieved from a Prefect ``credentials_secret`` block. When credentials omit
-    ``base_url``, it is read from the Prefect Variable named by
-    ``base_url_variable`` (``cornerstone_base_url`` by default). The OAuth client
-    credentials grant is bound to its service account at application registration.
+    ``base_url``, it is taken from the ``base_url`` argument (which defaults to the
+    ``cornerstone_base_url`` Prefect Variable name). The OAuth client credentials
+    grant is bound to its service account at application registration.
     """
 
     API_PATH: ClassVar[dict[API_TYPE, str]] = {
@@ -85,7 +85,7 @@ class Cornerstone(Source):
             credentials_secret: Name of the Prefect Secret block containing the client
                 ID and client secret.
             config_key: viadot configuration key used when credentials are omitted.
-            base_url: The portal base URL.
+            base_url: Portal base URL, or the Prefect Variable name used as its default.
             session: Optional requests session, useful for connection reuse/testing.
             max_retries: Maximum retries for 429 and transient 5xx responses.
             backoff_factor: Base exponential retry delay in seconds.
