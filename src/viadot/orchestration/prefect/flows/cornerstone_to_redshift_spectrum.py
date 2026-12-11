@@ -50,7 +50,7 @@ def cornerstone_to_redshift_spectrum(  # noqa: PLR0913
         table: AWS Glue catalog table name and state-tracking node name.
         query_params: Optional OData query parameters.
         base_url: Raw portal URL, required if it is not included in Cornerstone
-            credentials. Deployments may populate it from a Prefect Variable.
+            credentials.
         cornerstone_config_key: viadot config key containing Cornerstone credentials.
         cornerstone_credentials_secret: Prefect Secret block name containing the
             Cornerstone OAuth client credentials.

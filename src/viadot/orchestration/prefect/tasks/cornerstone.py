@@ -33,7 +33,7 @@ def cornerstone_to_df(
         credentials: Explicit Cornerstone credentials; takes precedence over config
             and Prefect Secret lookup.
         base_url: Raw portal URL, required if it is not included in the supplied
-            credentials. Deployments may populate it from a Prefect Variable.
+            credentials.
 
     Returns:
         DataFrame containing all records returned by the selected resource.
