@@ -2,6 +2,7 @@
 
 import os
 import shutil
+from typing import TYPE_CHECKING, Any
 
 from prefect import flow, task
 
@@ -11,13 +12,18 @@ from viadot.orchestration.prefect.utils import (
     get_credentials,
     with_flow_timeout_param,
 )
-from typing import Any
+
+
+if TYPE_CHECKING:
+    from pygit2 import Remote, Repository
 
 
 def _make_single_branch_remote(branch: str):
-    """Create a pygit2 remote callback that restricts fetching to a single branch."""
+    """Restrict pygit2 shallow fetch to a single branch instead of all branches."""
 
-    def _create_remote(repo: Any, name: str | bytes, url: str | bytes) -> Any:
+    def _create_remote(
+        repo: "Repository", name: str | bytes, url: str | bytes
+    ) -> "Remote":
         remote_name = name.decode() if isinstance(name, bytes) else name
         refspec = f"+refs/heads/{branch}:refs/remotes/{remote_name}/{branch}"
         return repo.remotes.create(name, url, refspec)
