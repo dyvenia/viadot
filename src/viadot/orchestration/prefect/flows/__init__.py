@@ -5,6 +5,7 @@ from .bigquery_to_adls import bigquery_to_adls
 from .business_core_to_parquet import business_core_to_parquet
 from .cloud_for_customers_to_adls import cloud_for_customers_to_adls
 from .cloud_for_customers_to_databricks import cloud_for_customers_to_databricks
+from .cornerstone_to_redshift_spectrum import cornerstone_to_redshift_spectrum
 from .customer_gauge_to_adls import customer_gauge_to_adls
 from .duckdb_to_parquet import duckdb_to_parquet
 from .duckdb_to_sql_server import duckdb_to_sql_server
@@ -60,6 +61,7 @@ __all__ = [
     "business_core_to_parquet",
     "cloud_for_customers_to_adls",
     "cloud_for_customers_to_databricks",
+    "cornerstone_to_redshift_spectrum",
     "customer_gauge_to_adls",
     "duckdb_to_parquet",
     "duckdb_to_sql_server",

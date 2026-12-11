@@ -66,6 +66,19 @@ def test_credentials_are_loaded_from_prefect_secret_and_variable(monkeypatch):
     assert source.credentials["client_id"] == "client-id"
 
 
+def test_base_url_is_resolved_from_prefect_variable(monkeypatch):
+    variable_get = MagicMock(return_value=BASE_URL)
+    monkeypatch.setattr("viadot.sources.cornerstone.Variable.get", variable_get)
+
+    source = Cornerstone(
+        resource="users_core",
+        credentials={"client_id": "client-id", "client_secret": "client-secret"},
+    )
+
+    variable_get.assert_called_once_with("cornerstone_base_url")
+    assert source._credentials.base_url == BASE_URL
+
+
 def test_credentials_secret_must_contain_a_json_object(monkeypatch):
     monkeypatch.setattr(
         "viadot.sources.cornerstone.get_credentials",

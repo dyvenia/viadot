@@ -6,6 +6,7 @@ from typing import Any, ClassVar, Literal, cast
 from urllib.parse import quote, urlsplit
 
 import pandas as pd
+from prefect.variables import Variable
 from pydantic import BaseModel, field_validator
 import requests
 
@@ -115,7 +116,11 @@ class Cornerstone(Source):
             else dict(raw_credentials)
         )
         if not credential_values.get("base_url"):
-            credential_values["base_url"] = base_url
+            credential_values["base_url"] = (
+                base_url
+                if base_url.startswith(("https://", "http://"))
+                else Variable.get(base_url)
+            )
         validated_credentials = CornerstoneCredentials(**credential_values)
         if not validated_credentials.scope:
             default_scope = "all"
