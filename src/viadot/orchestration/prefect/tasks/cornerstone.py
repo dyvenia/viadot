@@ -19,7 +19,7 @@ def cornerstone_to_df(
     credentials_secret: str | None = None,
     config_key: str | None = None,
     credentials: dict[str, Any] | None = None,
-    base_url: str = "cornerstone_base_url",
+    base_url: str | None = None,
 ) -> pd.DataFrame:
     """Fetch one Cornerstone DEAPI object into a DataFrame.
 
@@ -32,8 +32,8 @@ def cornerstone_to_df(
         config_key: viadot config key containing Cornerstone credentials.
         credentials: Explicit Cornerstone credentials; takes precedence over config
             and Prefect Secret lookup.
-        base_url: Portal URL, or Prefect Variable name when it is not included in the
-            supplied credentials.
+        base_url: Raw portal URL, required if it is not included in the supplied
+            credentials. Deployments may populate it from a Prefect Variable.
 
     Returns:
         DataFrame containing all records returned by the selected resource.

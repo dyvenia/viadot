@@ -6,7 +6,6 @@ from typing import Any, ClassVar, Literal, cast
 from urllib.parse import quote, urlsplit
 
 import pandas as pd
-from prefect.variables import Variable
 from pydantic import BaseModel, field_validator
 import requests
 
@@ -51,9 +50,9 @@ class Cornerstone(Source):
 
     Client credentials may be passed explicitly, loaded from a viadot ``config_key``,
     or retrieved from a Prefect ``credentials_secret`` block. When credentials omit
-    ``base_url``, it is taken from the ``base_url`` argument (which defaults to the
-    ``cornerstone_base_url`` Prefect Variable name). The OAuth client credentials
-    grant is bound to its service account at application registration.
+    ``base_url``, it is taken from the raw URL passed as the ``base_url`` argument.
+    The OAuth client credentials grant is bound to its service account at application
+    registration.
     """
 
     API_PATH: ClassVar[dict[API_TYPE, str]] = {
@@ -69,7 +68,7 @@ class Cornerstone(Source):
         credentials: CornerstoneCredentials | dict[str, Any] | None = None,
         credentials_secret: str | None = None,
         config_key: str | None = None,
-        base_url: str = "cornerstone_base_url",
+        base_url: str | None = None,
         session: requests.Session | None = None,
         max_retries: int = 3,
         backoff_factor: float = 0.5,
@@ -86,7 +85,7 @@ class Cornerstone(Source):
             credentials_secret: Name of the Prefect Secret block containing the client
                 ID and client secret.
             config_key: viadot configuration key used when credentials are omitted.
-            base_url: Portal base URL, or the Prefect Variable name used as its default.
+            base_url: Raw portal URL, used when credentials do not contain one.
             session: Optional requests session, useful for connection reuse/testing.
             max_retries: Maximum retries for 429 and transient 5xx responses.
             backoff_factor: Base exponential retry delay in seconds.
@@ -115,12 +114,8 @@ class Cornerstone(Source):
             if isinstance(raw_credentials, CornerstoneCredentials)
             else dict(raw_credentials)
         )
-        if not credential_values.get("base_url"):
-            credential_values["base_url"] = (
-                base_url
-                if base_url.startswith(("https://", "http://"))
-                else Variable.get(base_url)
-            )
+        if not credential_values.get("base_url") and base_url:
+            credential_values["base_url"] = base_url
         validated_credentials = CornerstoneCredentials(**credential_values)
         if not validated_credentials.scope:
             default_scope = "all"

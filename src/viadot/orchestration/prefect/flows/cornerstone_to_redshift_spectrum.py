@@ -29,7 +29,7 @@ def cornerstone_to_redshift_spectrum(  # noqa: PLR0913
     table: str,
     *,
     query_params: dict[str, Any] | None = None,
-    base_url: str = "cornerstone_base_url",
+    base_url: str | None = None,
     cornerstone_config_key: str | None = None,
     cornerstone_credentials_secret: str | None = None,
     extension: str = ".parquet",
@@ -49,8 +49,8 @@ def cornerstone_to_redshift_spectrum(  # noqa: PLR0913
         schema_name: AWS Glue catalog database name.
         table: AWS Glue catalog table name and state-tracking node name.
         query_params: Optional OData query parameters.
-        base_url: Portal URL, or Prefect Variable name when it is not included in
-            Cornerstone credentials.
+        base_url: Raw portal URL, required if it is not included in Cornerstone
+            credentials. Deployments may populate it from a Prefect Variable.
         cornerstone_config_key: viadot config key containing Cornerstone credentials.
         cornerstone_credentials_secret: Prefect Secret block name containing the
             Cornerstone OAuth client credentials.

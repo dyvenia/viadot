@@ -65,6 +65,7 @@ def test_cornerstone_to_redshift_spectrum_connects_extract_and_load_tasks(
         to_path="s3://bucket/cornerstone",
         schema_name="raw",
         table="users_core",
+        base_url="https://stage.csod.com",
         cornerstone_credentials_secret=BLOCK_NAME,
         aws_config_key="aws",
     )
@@ -74,7 +75,7 @@ def test_cornerstone_to_redshift_spectrum_connects_extract_and_load_tasks(
         query_params=None,
         config_key=None,
         credentials_secret=BLOCK_NAME,
-        base_url="cornerstone_base_url",
+        base_url="https://stage.csod.com",
     )
     load.assert_called_once_with(
         df=dataframe,
