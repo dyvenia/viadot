@@ -19,7 +19,6 @@ def cornerstone_to_df(
     credentials_secret: str | None = None,
     config_key: str | None = None,
     credentials: dict[str, Any] | None = None,
-    base_url: str | None = None,
 ) -> pd.DataFrame:
     """Fetch one Cornerstone DEAPI object into a DataFrame.
 
@@ -27,13 +26,11 @@ def cornerstone_to_df(
         resource: Cornerstone core-object resource name.
         api: API family. Currently only ``"deapi"`` is supported.
         query_params: Optional OData query parameters.
-        credentials_secret: Prefect Secret block name containing the OAuth client
-            credentials.
+        credentials_secret: Prefect Secret block name containing ``base_url`` and the
+            OAuth client credentials.
         config_key: viadot config key containing Cornerstone credentials.
         credentials: Explicit Cornerstone credentials; takes precedence over config
             and Prefect Secret lookup.
-        base_url: Raw portal URL, required if it is not included in the supplied
-            credentials.
 
     Returns:
         DataFrame containing all records returned by the selected resource.
@@ -52,7 +49,6 @@ def cornerstone_to_df(
         credentials=credentials,
         credentials_secret=credentials_secret,
         config_key=config_key,
-        base_url=base_url,
     )
     dataframe = source.to_df()
     get_run_logger().info(

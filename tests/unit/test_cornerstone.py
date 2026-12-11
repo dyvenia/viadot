@@ -46,9 +46,10 @@ def _source(resource="users_core", **kwargs):
     return source
 
 
-def test_credentials_are_loaded_from_prefect_secret_and_raw_base_url(monkeypatch):
+def test_credentials_are_loaded_from_prefect_secret(monkeypatch):
     block_name = "cornerstone-api-credentials"
     secret_credentials = {
+        "base_url": BASE_URL,
         "client_id": "client-id",
         "client_secret": "client-secret",  # pragma: allowlist secret
     }
@@ -58,22 +59,11 @@ def test_credentials_are_loaded_from_prefect_secret_and_raw_base_url(monkeypatch
     source = Cornerstone(
         resource="users_core",
         credentials_secret=block_name,
-        base_url=BASE_URL,
     )
 
     get_credentials.assert_called_once_with(block_name)
     assert source.credentials["base_url"] == BASE_URL
     assert source.credentials["client_id"] == "client-id"
-
-
-def test_base_url_uses_explicit_raw_value():
-    source = Cornerstone(
-        resource="users_core",
-        credentials={"client_id": "client-id", "client_secret": "client-secret"},
-        base_url=BASE_URL,
-    )
-
-    assert source._credentials.base_url == BASE_URL
 
 
 def test_credentials_secret_must_contain_a_json_object(monkeypatch):

@@ -30,7 +30,6 @@ def test_cornerstone_to_df_passes_resource_and_credentials(monkeypatch):
         resource="users_core",
         query_params={"$top": 10},
         credentials_secret=BLOCK_NAME,
-        base_url="https://stage.csod.com",
     )
 
     assert result is dataframe
@@ -41,7 +40,6 @@ def test_cornerstone_to_df_passes_resource_and_credentials(monkeypatch):
         credentials=None,
         credentials_secret=BLOCK_NAME,
         config_key=None,
-        base_url="https://stage.csod.com",
     )
     source.to_df.assert_called_once_with()
 
@@ -65,7 +63,6 @@ def test_cornerstone_to_redshift_spectrum_connects_extract_and_load_tasks(
         to_path="s3://bucket/cornerstone",
         schema_name="raw",
         table="users_core",
-        base_url="https://stage.csod.com",
         cornerstone_credentials_secret=BLOCK_NAME,
         aws_config_key="aws",
     )
@@ -75,7 +72,6 @@ def test_cornerstone_to_redshift_spectrum_connects_extract_and_load_tasks(
         query_params=None,
         config_key=None,
         credentials_secret=BLOCK_NAME,
-        base_url="https://stage.csod.com",
     )
     load.assert_called_once_with(
         df=dataframe,
