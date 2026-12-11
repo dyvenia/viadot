@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from prefect import flow, task
 from prefect.logging import get_run_logger
@@ -27,6 +27,10 @@ from viadot.orchestration.prefect.utils import (
     with_flow_timeout_param,
     with_state_tracking_and_downstream_triggering,
 )
+
+
+if TYPE_CHECKING:
+    from pygit2 import Remote, Repository
 
 
 def _build_dbt_git_env(git_repo_token_secret: str | None = None) -> dict[str, str]:
@@ -208,6 +212,19 @@ def _upload_dbt_run_results(
     logger.info(f"Uploaded run results to {run_results_path}.")
 
 
+def _make_single_branch_remote(branch: str):
+    """Restrict pygit2 shallow fetch to a single branch instead of all branches."""
+
+    def _create_remote(
+        repo: "Repository", name: str | bytes, url: str | bytes
+    ) -> "Remote":
+        remote_name = name.decode() if isinstance(name, bytes) else name
+        refspec = f"+refs/heads/{branch}:refs/remotes/{remote_name}/{branch}"
+        return repo.remotes.create(name, url, refspec)
+
+    return _create_remote
+
+
 @flow(
     name="Transform and Catalog",
     description="Build specified dbt model(s) and upload generated metadata to Luma.",
@@ -377,13 +394,15 @@ def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be 
         msg = "A valid dbt_repo_url string is required."
         raise TypeError(msg)
 
+    clone_kwargs: dict[str, Any] = {"depth": 1}
+    if dbt_repo_branch:
+        clone_kwargs["checkout_branch"] = dbt_repo_branch
+        clone_kwargs["remote"] = _make_single_branch_remote(dbt_repo_branch)
+
     clone_repo(
         url=dbt_repo_url_value,
         token_secret=dbt_repo_token_secret,
-        **{
-            "checkout_branch": dbt_repo_branch,
-            "depth": 1,
-        },
+        **clone_kwargs,
     )
 
     # Prepare the environment.
