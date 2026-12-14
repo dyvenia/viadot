@@ -2,6 +2,7 @@
 
 import os
 import shutil
+from typing import TYPE_CHECKING, Any
 
 from prefect import flow, task
 
@@ -11,6 +12,23 @@ from viadot.orchestration.prefect.utils import (
     get_credentials,
     with_flow_timeout_param,
 )
+
+
+if TYPE_CHECKING:
+    from pygit2 import Remote, Repository
+
+
+def _make_single_branch_remote(branch: str):
+    """Restrict pygit2 shallow fetch to a single branch instead of all branches."""
+
+    def _create_remote(
+        repo: "Repository", name: str | bytes, url: str | bytes
+    ) -> "Remote":
+        remote_name = name.decode() if isinstance(name, bytes) else name
+        refspec = f"+refs/heads/{branch}:refs/remotes/{remote_name}/{branch}"
+        return repo.remotes.create(name, url, refspec)
+
+    return _create_remote
 
 
 @task(cache_policy=None)
@@ -95,11 +113,18 @@ def transform(
         else "tmp_dbt_repo_dir"
     )
 
+    clone_kwargs: dict[str, Any] = {
+        "checkout_branch": dbt_repo_branch,
+        "depth": 1,
+        "path": local_dbt_repo_path,
+    }
+    if dbt_repo_branch:
+        clone_kwargs["remote"] = _make_single_branch_remote(dbt_repo_branch)
+
     clone_repo(
         url=dbt_repo_url,
-        checkout_branch=dbt_repo_branch,
         token_secret=token_secret,
-        path=local_dbt_repo_path,
+        **clone_kwargs,
     )
 
     # dbt CLI does not handle passing --target=None
