@@ -233,7 +233,7 @@ def _make_single_branch_remote(branch: str):
     node_name_param="model_name",
     node_type="model",
 )
-def transform_and_catalog(  # noqa: PLR0913, PLR0917
+def transform_and_catalog(  # noqa: PLR0913
     dbt_repo_url: str | None = None,
     dbt_repo_url_secret: str | None = None,
     dbt_project_path: str = "dbt",

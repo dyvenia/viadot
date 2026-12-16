@@ -89,16 +89,16 @@ def test__get_offset():
 
 def test_client_side_filters_simple():
     _ = sap._get_where_condition(sql5)
-    assert sap.client_side_filters == OrderedDict(
-        {"AND": "longword123=5"}
-    ), sap.client_side_filters
+    assert sap.client_side_filters == OrderedDict({"AND": "longword123=5"}), (
+        sap.client_side_filters
+    )
 
 
 def test_client_side_filters_with_limit_offset():
     _ = sap._get_where_condition(sql6)
-    assert sap.client_side_filters == OrderedDict(
-        {"AND": "otherlongcolname=5"}
-    ), sap.client_side_filters
+    assert sap.client_side_filters == OrderedDict({"AND": "otherlongcolname=5"}), (
+        sap.client_side_filters
+    )
 
     _ = sap._get_where_condition(sql7)
     assert sap.client_side_filters == OrderedDict(
@@ -178,7 +178,7 @@ def test_to_arrow_returns_table_with_mocked_call():
     """Test to_arrow returns a Table with expected columns and viadot metadata."""
     if importlib.util.find_spec("pyarrow") is None:
         pytest.skip("pyarrow not installed")
-    import pyarrow as pa
+    import pyarrow as pa  # noqa: PLC0415
 
     sap.client_side_filters = None
     sap.extract_values(sql1)
@@ -207,7 +207,7 @@ def test_to_arrow_returns_empty_table_when_no_data():
     """Test to_arrow returns an empty Table when RFC returns no data."""
     if importlib.util.find_spec("pyarrow") is None:
         pytest.skip("pyarrow not installed")
-    import pyarrow as pa
+    import pyarrow as pa  # noqa: PLC0415
 
     sap.client_side_filters = None
     sap.extract_values(sql1)

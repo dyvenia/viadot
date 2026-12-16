@@ -1,5 +1,8 @@
 """'test_sap_bw.py'."""
 
+# The MDX string interpolates formatted dates, not SQL fragments.
+# ruff: noqa: S608
+
 from datetime import date, timedelta
 
 from viadot.orchestration.prefect.flows import sap_bw_to_adls

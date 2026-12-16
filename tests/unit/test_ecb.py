@@ -8,6 +8,8 @@ import pandas as pd
 import pytest
 import requests
 
+from viadot.exceptions import APIError
+from viadot.signals import SKIP
 from viadot.sources.ecb import ECBExchangeRates
 
 
@@ -62,8 +64,6 @@ def test_fetch_data_success(
 @patch("viadot.sources.ecb.handle_api_response")
 def test_fetch_data_request_exception(mock_handle_api_response, ecb_instance):
     """Test fetch_data with request exception."""
-    from viadot.exceptions import APIError
-
     mock_handle_api_response.side_effect = requests.exceptions.RequestException(
         "Connection failed"
     )
@@ -179,8 +179,6 @@ def test_to_df_empty_result_warn(mock_handle_api_response, ecb_instance, caplog)
 @patch("viadot.sources.ecb.handle_api_response")
 def test_to_df_empty_result_skip(mock_handle_api_response, ecb_instance):
     """Test to_df with empty result and skip if_empty."""
-    from viadot.signals import SKIP
-
     xml_empty = """<?xml version="1.0" encoding="UTF-8"?>
     <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
         <Cube>

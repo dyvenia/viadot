@@ -86,8 +86,6 @@ def test_process_dates_with_custom_symbols(setup_dates):
 
 
 def test_today_returns_warsaw_date_not_utc(monkeypatch):
-    import pendulum
-
     fixed_now = pendulum.datetime(2024, 3, 15, 23, 0, 0, tz="UTC")
     monkeypatch.setattr(
         pendulum, "today", lambda tz=None: fixed_now.in_timezone(tz or "UTC")

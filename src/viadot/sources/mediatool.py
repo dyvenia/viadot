@@ -335,7 +335,7 @@ class Mediatool(Source):
         self,
         organization_ids: list[str],
         media_entries_columns: list[str] | None = None,
-        if_empty: Literal["warn"] | Literal["skip"] | Literal["fail"] = "warn",
+        if_empty: Literal["warn", "skip", "fail"] = "warn",
     ) -> pd.DataFrame:
         """Fetches, transforms, and combines data from Mediatool API endpoints.
 

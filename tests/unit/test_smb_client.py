@@ -11,6 +11,7 @@ import pytest
 from viadot.exceptions import (
     CredentialError,
     SMBConnectionError,
+    SMBInvalidFilenameError,
 )
 from viadot.sources.smb_client import (
     SMBClient,
@@ -259,8 +260,6 @@ def test_download_file_skipped_invalid_filename(smb_client_instance, tmp_path):
     with patch(
         "viadot.sources.smb_client.download_file_from_smb"
     ) as mock_download_inner:
-        from viadot.exceptions import SMBInvalidFilenameError
-
         # download_file_from_smb raises SMBInvalidFilenameError when invalid
         mock_download_inner.side_effect = SMBInvalidFilenameError(
             "Skipping file with problematic characters in name: file;test.txt"

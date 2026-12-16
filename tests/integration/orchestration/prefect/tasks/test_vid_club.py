@@ -13,7 +13,6 @@ EXPECTED_DF = pd.DataFrame(
 class MockVidClub:
     def __init__(self, *args, **kwargs):
         """Init method."""
-        pass
 
     def to_df(self):
         return EXPECTED_DF

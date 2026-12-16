@@ -17,12 +17,8 @@ import pyarrow as pa
 import pyodbc
 import requests
 from requests.adapters import HTTPAdapter
-from requests.exceptions import (
-    ConnectionError,
-    HTTPError,
-    ReadTimeout,
-    Timeout,
-)
+from requests.exceptions import ConnectionError as RequestsConnectionError
+from requests.exceptions import HTTPError, ReadTimeout, Timeout
 from requests.packages.urllib3.util.retry import Retry
 from urllib3 import BaseHTTPResponse
 from urllib3.connectionpool import ConnectionPool
@@ -180,7 +176,7 @@ def _handle_response(
         msg = f"The API call to {url} failed with status code {response.status_code}."
         msg += "\nPerhaps your account credentials need to be refreshed?"
         raise APIError(msg) from e
-    except (ConnectionError, Timeout) as e:
+    except (RequestsConnectionError, Timeout) as e:
         msg = f"The API call to {url} failed due to connection issues."
         raise APIError(msg) from e
     except ProtocolError as e:
@@ -221,7 +217,8 @@ def handle_api_response(
         verify (bool, optional): Whether to verify certificates. Defaults to True.
 
     Raises:
-        - ConnectionError: If the connection timed out, as specified in `timeout`.
+        - RequestsConnectionError: If the connection timed out, as specified in
+            `timeout`.
         - ReadTimeout: If the read timed out, as specified in `timeout`.
         - HTTPError: If the API raised an HTTPError.
         - APIError: Generic API error.
@@ -258,7 +255,7 @@ def get_sql_server_table_dtypes(
     Returns:
         dict: A dictionary of the form {column_name: dtype, ...}.
     """
-    query = f"""
+    query = """
     SELECT
         col.name,
         t.name,
@@ -268,12 +265,12 @@ def get_sql_server_table_dtypes(
             ON tab.object_id = col.object_id
         LEFT JOIN sys.types AS t
             ON col.user_type_id = t.user_type_id
-    WHERE tab.name = '{table}'
-    AND schema_name(tab.schema_id) = '{schema}'
+    WHERE tab.name = ?
+    AND schema_name(tab.schema_id) = ?
     ORDER BY column_id;
     """
     cursor = con.cursor()
-    query_result = cursor.execute(query).fetchall()
+    query_result = cursor.execute(query, table, schema).fetchall()
     cursor.close()
 
     dtypes = {}
@@ -390,18 +387,18 @@ def _get_table_columns(schema: str, table: str, source: "Source") -> str:
         result = source.run(f"SHOW COLUMNS IN {schema}.{table}", "pandas")
         columns_query_result = result["col_name"].values
     else:
-        columns_query = f"""
+        columns_query = """
         SELECT
             col.name
         FROM sys.tables AS tab
             INNER JOIN sys.columns AS col
                 ON tab.object_id = col.object_id
-        WHERE tab.name = '{table}'
-        AND schema_name(tab.schema_id) = '{schema}'
+        WHERE tab.name = ?
+        AND schema_name(tab.schema_id) = ?
         ORDER BY column_id;
         """
         cursor = source.con.cursor()
-        columns_query_result = cursor.execute(columns_query).fetchall()
+        columns_query_result = cursor.execute(columns_query, table, schema).fetchall()
         cursor.close()
 
     return columns_query_result
@@ -1038,7 +1035,7 @@ def skip_test_on_missing_extra(source_name: str, extra: str) -> None:
         source_name (str): The name of the source for which dependencies are missing.
         extra (str): The name of the extra that is missing.
     """
-    import pytest
+    import pytest  # noqa: PLC0415
 
     msg = f"Missing required extra '{extra}' for source '{source_name}'."
     pytest.skip(
