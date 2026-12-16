@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 from botocore.exceptions import ClientError
 import pytest
 
-from viadot.orchestration.dbt.incremental_store import S3IncrementalStore
+from viadot.orchestration.s3.incremental_store import S3IncrementalStore
 
 
 _PATH = "s3://my-bucket/incremental/test.json"
