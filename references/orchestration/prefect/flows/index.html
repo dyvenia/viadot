@@ -15202,25 +15202,7 @@ Defaults to 7200.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/viadot/orchestration/prefect/flows/transform.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 26</span>
-<span class="normal"> 27</span>
-<span class="normal"> 28</span>
-<span class="normal"> 29</span>
-<span class="normal"> 30</span>
-<span class="normal"> 31</span>
-<span class="normal"> 32</span>
-<span class="normal"> 33</span>
-<span class="normal"> 34</span>
-<span class="normal"> 35</span>
-<span class="normal"> 36</span>
-<span class="normal"> 37</span>
-<span class="normal"> 38</span>
-<span class="normal"> 39</span>
-<span class="normal"> 40</span>
-<span class="normal"> 41</span>
-<span class="normal"> 42</span>
-<span class="normal"> 43</span>
-<span class="normal"> 44</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 44</span>
 <span class="normal"> 45</span>
 <span class="normal"> 46</span>
 <span class="normal"> 47</span>
@@ -15328,7 +15310,32 @@ Defaults to 7200.</p>
 <span class="normal">149</span>
 <span class="normal">150</span>
 <span class="normal">151</span>
-<span class="normal">152</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@flow</span><span class="p">(</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span>
+<span class="normal">155</span>
+<span class="normal">156</span>
+<span class="normal">157</span>
+<span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@flow</span><span class="p">(</span>
     <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Transform&quot;</span><span class="p">,</span>
     <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Build specified dbt model(s).&quot;</span><span class="p">,</span>
 <span class="p">)</span>
@@ -15400,11 +15407,18 @@ Defaults to 7200.</p>
         <span class="k">else</span> <span class="s2">&quot;tmp_dbt_repo_dir&quot;</span>
     <span class="p">)</span>
 
+    <span class="n">clone_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;checkout_branch&quot;</span><span class="p">:</span> <span class="n">dbt_repo_branch</span><span class="p">,</span>
+        <span class="s2">&quot;depth&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="n">local_dbt_repo_path</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">dbt_repo_branch</span><span class="p">:</span>
+        <span class="n">clone_kwargs</span><span class="p">[</span><span class="s2">&quot;remote&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">_make_single_branch_remote</span><span class="p">(</span><span class="n">dbt_repo_branch</span><span class="p">)</span>
+
     <span class="n">clone_repo</span><span class="p">(</span>
         <span class="n">url</span><span class="o">=</span><span class="n">dbt_repo_url</span><span class="p">,</span>
-        <span class="n">checkout_branch</span><span class="o">=</span><span class="n">dbt_repo_branch</span><span class="p">,</span>
         <span class="n">token_secret</span><span class="o">=</span><span class="n">token_secret</span><span class="p">,</span>
-        <span class="n">path</span><span class="o">=</span><span class="n">local_dbt_repo_path</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">clone_kwargs</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="c1"># dbt CLI does not handle passing --target=None</span>
@@ -15481,7 +15495,7 @@ Defaults to 7200.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Build specified dbt model(s) and upload the generated metadata to Luma.</p>
+        <p>Build specified dbt model(s) and upload generated metadata to Perspective.</p>
 
 
 
@@ -15550,14 +15564,14 @@ Defaults to 7200.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/viadot/orchestration/prefect/flows/transform_and_catalog.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">30</span>
-<span class="normal">31</span>
-<span class="normal">32</span>
-<span class="normal">33</span>
-<span class="normal">34</span>
-<span class="normal">35</span>
-<span class="normal">36</span>
-<span class="normal">37</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@task</span><span class="p">(</span><span class="n">cache_policy</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">56</span>
+<span class="normal">57</span>
+<span class="normal">58</span>
+<span class="normal">59</span>
+<span class="normal">60</span>
+<span class="normal">61</span>
+<span class="normal">62</span>
+<span class="normal">63</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@task</span><span class="p">(</span><span class="n">cache_policy</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">remove_dbt_repo_dir</span><span class="p">(</span><span class="n">dbt_repo_dir_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Remove the repo directory.</span>
 
@@ -15575,15 +15589,15 @@ Defaults to 7200.</p>
 
 
 <h3 id="viadot.orchestration.prefect.flows.transform_and_catalog.transform_and_catalog" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">transform_and_catalog</span><span class="p">(</span><span class="n">dbt_repo_url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_repo_url_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_project_path</span><span class="o">=</span><span class="s1">&#39;dbt&#39;</span><span class="p">,</span> <span class="n">dbt_repo_branch</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_repo_token_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_selects</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_target</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_target_dir_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">artifact_store_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">artifact_store_type</span><span class="o">=</span><span class="s1">&#39;s3&#39;</span><span class="p">,</span> <span class="n">artifact_store_credentials_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">luma_url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">luma_follow</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">enable_perspective</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">perspective_api_url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">perspective_api_token_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">perspective_follow</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">perspective_dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fail_flow_only_on_build_failure</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">additional_recipients</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">notification_recipients</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">smtp_credential_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout_seconds</span><span class="o">=</span><span class="n">DEFAULT_TIMEOUT_SECONDS</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">transform_and_catalog</span><span class="p">(</span><span class="n">dbt_repo_url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_repo_url_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_project_path</span><span class="o">=</span><span class="s1">&#39;dbt&#39;</span><span class="p">,</span> <span class="n">dbt_repo_branch</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_repo_token_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_selects</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_target</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dbt_target_dir_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">artifact_store_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">artifact_store_type</span><span class="o">=</span><span class="s1">&#39;s3&#39;</span><span class="p">,</span> <span class="n">artifact_store_credentials_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">enable_perspective</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">perspective_api_url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">perspective_api_token_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">perspective_follow</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">perspective_dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fail_flow_only_on_build_failure</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">additional_recipients</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">notification_recipients</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">smtp_credential_secret</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout_seconds</span><span class="o">=</span><span class="n">DEFAULT_TIMEOUT_SECONDS</span><span class="p">)</span></code>
 
 </h3>
 
 
     <div class="doc doc-contents ">
 
-        <p>Build specified dbt model(s) and upload the generated metadata to Luma.</p>
-<p>Supports ingesting model run metadata to Luma and Perspective data catalogs.</p>
+        <p>Build specified dbt model(s) and upload generated metadata to Perspective.</p>
+<p>Supports ingesting model run metadata to the Perspective data catalog.</p>
 <p>Note that metadata is still ingested even if the preceding <code>dbt test</code> task fails.
 This is done in order to capture test failure metadata in the data catalog.</p>
 
@@ -15795,44 +15809,6 @@ dbt artifacts. Omit to use ambient AWS credentials. Defaults to None.</p>
             </td>
             <td>
                   <code>None</code>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>luma_url</code>
-            </td>
-            <td>
-                  <code><span title="str">str</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The URL of the Luma instance to ingest into.
-Defaults to None. NOTE: Do not use loopback/local addresses as the default
-value or mention them in this docstring — WAF inspects the deployment
-registration request body and blocks on those strings. The actual fallback
-address is applied inside the flow body instead.</p>
-              </div>
-            </td>
-            <td>
-                  <code>None</code>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>luma_follow</code>
-            </td>
-            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Whether to follow the ingestion process until it's
-completed (by default, ingestion request is sent without awaiting for the
-response). By default, <code>False</code>.</p>
-              </div>
-            </td>
-            <td>
-                  <code>False</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -16067,17 +16043,15 @@ for details on available state and trigger parameters.</p>
 <span class="normal"> 9</span>
 <span class="normal">10</span>
 <span class="normal">11</span>
-<span class="normal">12</span>
-<span class="normal">13</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="normal">12</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">prefect_viadot.flows</span><span class="w"> </span><span class="kn">import</span> <span class="n">transform_and_catalog</span>
 
 <span class="n">my_dbt_repo_url</span> <span class="o">=</span> <span class="s2">&quot;https://github.com/dbt-labs/jaffle_shop&quot;</span>
-<span class="n">my_luma_url</span> <span class="o">=</span> <span class="s2">&quot;http://localhost:8000&quot;</span>
-
+<span class="n">my_perspective_url</span> <span class="o">=</span> <span class="s2">&quot;http://localhost:8000&quot;</span>
 <span class="n">transform_and_catalog</span><span class="p">(</span>
     <span class="n">dbt_repo_url</span><span class="o">=</span><span class="n">my_dbt_repo_url</span>
-    <span class="n">dbt_selects</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;run&quot;</span><span class="p">:</span> <span class="s2">&quot;staging&quot;</span><span class="p">}</span>
-    <span class="n">luma_url</span><span class="o">=</span><span class="n">my_luma_url</span><span class="p">,</span>
+    <span class="n">dbt_selects</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;run&quot;</span><span class="p">:</span> <span class="s2">&quot;staging&quot;</span><span class="p">},</span>
+    <span class="n">perspective_url</span><span class="o">=</span><span class="n">my_perspective_url</span><span class="p">,</span>
     <span class="n">artifact_store_path</span><span class="o">=</span><span class="s2">&quot;s3://my-bucket/dbt/artifacts&quot;</span><span class="p">,</span>
     <span class="n">artifact_store_credentials_secret</span><span class="o">=</span><span class="s2">&quot;my-aws-credentials-block&quot;</span><span class="p">,</span>
 <span class="p">)</span>
@@ -16101,46 +16075,7 @@ for details on available state and trigger parameters.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/viadot/orchestration/prefect/flows/transform_and_catalog.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span>
-<span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span>
-<span class="normal">202</span>
-<span class="normal">203</span>
-<span class="normal">204</span>
-<span class="normal">205</span>
-<span class="normal">206</span>
-<span class="normal">207</span>
-<span class="normal">208</span>
-<span class="normal">209</span>
-<span class="normal">210</span>
-<span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span>
-<span class="normal">214</span>
-<span class="normal">215</span>
-<span class="normal">216</span>
-<span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">227</span>
 <span class="normal">228</span>
 <span class="normal">229</span>
 <span class="normal">230</span>
@@ -16373,16 +16308,38 @@ for details on available state and trigger parameters.</p>
 <span class="normal">457</span>
 <span class="normal">458</span>
 <span class="normal">459</span>
-<span class="normal">460</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@flow</span><span class="p">(</span>
+<span class="normal">460</span>
+<span class="normal">461</span>
+<span class="normal">462</span>
+<span class="normal">463</span>
+<span class="normal">464</span>
+<span class="normal">465</span>
+<span class="normal">466</span>
+<span class="normal">467</span>
+<span class="normal">468</span>
+<span class="normal">469</span>
+<span class="normal">470</span>
+<span class="normal">471</span>
+<span class="normal">472</span>
+<span class="normal">473</span>
+<span class="normal">474</span>
+<span class="normal">475</span>
+<span class="normal">476</span>
+<span class="normal">477</span>
+<span class="normal">478</span>
+<span class="normal">479</span>
+<span class="normal">480</span>
+<span class="normal">481</span>
+<span class="normal">482</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@flow</span><span class="p">(</span>
     <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Transform and Catalog&quot;</span><span class="p">,</span>
-    <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Build specified dbt model(s) and upload generated metadata to Luma.&quot;</span><span class="p">,</span>
+    <span class="n">description</span><span class="o">=</span><span class="s2">&quot;Build specified dbt model(s) and upload generated metadata to Perspective.&quot;</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="nd">@with_flow_timeout_param</span><span class="p">()</span>
 <span class="nd">@with_state_tracking_and_downstream_triggering</span><span class="p">(</span>
     <span class="n">node_name_param</span><span class="o">=</span><span class="s2">&quot;model_name&quot;</span><span class="p">,</span>
     <span class="n">node_type</span><span class="o">=</span><span class="s2">&quot;model&quot;</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">transform_and_catalog</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913 | Complexity complaints - should be gone once Luma Catalog support is deprecated.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">transform_and_catalog</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913</span>
     <span class="n">dbt_repo_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">dbt_repo_url_secret</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">dbt_project_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;dbt&quot;</span><span class="p">,</span>
@@ -16394,8 +16351,6 @@ for details on available state and trigger parameters.</p>
     <span class="n">artifact_store_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">artifact_store_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;s3&quot;</span><span class="p">,</span>
     <span class="n">artifact_store_credentials_secret</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">luma_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">luma_follow</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">enable_perspective</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">perspective_api_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">perspective_api_token_secret</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -16408,9 +16363,9 @@ for details on available state and trigger parameters.</p>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">timeout_seconds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_TIMEOUT_SECONDS</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">State</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build specified dbt model(s) and upload the generated metadata to Luma.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build specified dbt model(s) and upload generated metadata to Perspective.</span>
 
-<span class="sd">    Supports ingesting model run metadata to Luma and Perspective data catalogs.</span>
+<span class="sd">    Supports ingesting model run metadata to the Perspective data catalog.</span>
 
 <span class="sd">    Note that metadata is still ingested even if the preceding `dbt test` task fails.</span>
 <span class="sd">    This is done in order to capture test failure metadata in the data catalog.</span>
@@ -16449,14 +16404,6 @@ for details on available state and trigger parameters.</p>
 <span class="sd">            Currently only ``&quot;s3&quot;`` is supported. Defaults to &quot;s3&quot;.</span>
 <span class="sd">        artifact_store_credentials_secret (str | None, optional): Store credentials for</span>
 <span class="sd">            dbt artifacts. Omit to use ambient AWS credentials. Defaults to None.</span>
-<span class="sd">        luma_url (str, optional): The URL of the Luma instance to ingest into.</span>
-<span class="sd">            Defaults to None. NOTE: Do not use loopback/local addresses as the default</span>
-<span class="sd">            value or mention them in this docstring — WAF inspects the deployment</span>
-<span class="sd">            registration request body and blocks on those strings. The actual fallback</span>
-<span class="sd">            address is applied inside the flow body instead.</span>
-<span class="sd">        luma_follow (bool, optional): Whether to follow the ingestion process until it&#39;s</span>
-<span class="sd">            completed (by default, ingestion request is sent without awaiting for the</span>
-<span class="sd">            response). By default, `False`.</span>
 <span class="sd">        enable_perspective (bool, optional): Whether to enable Perspective ingestion.</span>
 <span class="sd">            Defaults to False.</span>
 <span class="sd">        perspective_api_url (str, optional): The URL of the Perspective instance to</span>
@@ -16509,12 +16456,11 @@ for details on available state and trigger parameters.</p>
 <span class="sd">        from prefect_viadot.flows import transform_and_catalog</span>
 
 <span class="sd">        my_dbt_repo_url = &quot;https://github.com/dbt-labs/jaffle_shop&quot;</span>
-<span class="sd">        my_luma_url = &quot;http://localhost:8000&quot;</span>
-
+<span class="sd">        my_perspective_url = &quot;http://localhost:8000&quot;</span>
 <span class="sd">        transform_and_catalog(</span>
 <span class="sd">            dbt_repo_url=my_dbt_repo_url</span>
-<span class="sd">            dbt_selects={&quot;run&quot;: &quot;staging&quot;}</span>
-<span class="sd">            luma_url=my_luma_url,</span>
+<span class="sd">            dbt_selects={&quot;run&quot;: &quot;staging&quot;},</span>
+<span class="sd">            perspective_url=my_perspective_url,</span>
 <span class="sd">            artifact_store_path=&quot;s3://my-bucket/dbt/artifacts&quot;,</span>
 <span class="sd">            artifact_store_credentials_secret=&quot;my-aws-credentials-block&quot;,</span>
 <span class="sd">        )</span>
@@ -16542,16 +16488,19 @@ for details on available state and trigger parameters.</p>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;A valid dbt_repo_url string is required.&quot;</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
+    <span class="n">clone_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;depth&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">dbt_repo_branch</span><span class="p">:</span>
+        <span class="n">clone_kwargs</span><span class="p">[</span><span class="s2">&quot;checkout_branch&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">dbt_repo_branch</span>
+        <span class="n">clone_kwargs</span><span class="p">[</span><span class="s2">&quot;remote&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">_make_single_branch_remote</span><span class="p">(</span><span class="n">dbt_repo_branch</span><span class="p">)</span>
+
     <span class="n">clone_repo</span><span class="p">(</span>
         <span class="n">url</span><span class="o">=</span><span class="n">dbt_repo_url_value</span><span class="p">,</span>
         <span class="n">token_secret</span><span class="o">=</span><span class="n">dbt_repo_token_secret</span><span class="p">,</span>
-        <span class="o">**</span><span class="p">{</span>
-            <span class="s2">&quot;checkout_branch&quot;</span><span class="p">:</span> <span class="n">dbt_repo_branch</span><span class="p">,</span>
-            <span class="s2">&quot;depth&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-        <span class="p">},</span>
+        <span class="o">**</span><span class="n">clone_kwargs</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="c1"># Prepare the environment.</span>
+    <span class="n">dbt_env</span> <span class="o">=</span> <span class="n">_build_dbt_git_env</span><span class="p">(</span><span class="n">dbt_repo_token_secret</span><span class="p">)</span>
     <span class="n">dbt_repo_name</span> <span class="o">=</span> <span class="n">dbt_repo_url_value</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;/&quot;</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.git&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
     <span class="n">dbt_project_path_full</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">dbt_repo_name</span><span class="p">)</span> <span class="o">/</span> <span class="n">dbt_project_path</span>
     <span class="n">dbt_pull_deps_task</span> <span class="o">=</span> <span class="n">dbt_task</span><span class="o">.</span><span class="n">with_options</span><span class="p">(</span>
@@ -16563,6 +16512,7 @@ for details on available state and trigger parameters.</p>
     <span class="n">pull_dbt_deps</span> <span class="o">=</span> <span class="n">dbt_pull_deps_task</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span>
         <span class="n">project_path</span><span class="o">=</span><span class="n">dbt_project_path_full</span><span class="p">,</span>
         <span class="n">command</span><span class="o">=</span><span class="s2">&quot;deps&quot;</span><span class="p">,</span>
+        <span class="n">env</span><span class="o">=</span><span class="n">dbt_env</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">pull_dbt_deps</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
 
@@ -16588,21 +16538,11 @@ for details on available state and trigger parameters.</p>
     <span class="c1"># outside of _run_dbt_transforms().</span>
     <span class="n">mark_state_tracking_success</span><span class="p">()</span>
 
-    <span class="c1"># Upload metadata to Luma Catalog.</span>
     <span class="n">dbt_target_dir_path</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">Path</span><span class="p">(</span><span class="n">dbt_target_dir_path</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">dbt_target_dir_path</span>
         <span class="k">else</span> <span class="n">dbt_project_path_full</span> <span class="o">/</span> <span class="s2">&quot;target&quot;</span>
     <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">luma_url</span><span class="p">:</span>
-        <span class="n">upload_metadata_luma</span> <span class="o">=</span> <span class="n">luma_ingest_task</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span>
-            <span class="n">metadata_kind</span><span class="o">=</span><span class="s2">&quot;model_run&quot;</span><span class="p">,</span>
-            <span class="n">metadata_dir_path</span><span class="o">=</span><span class="n">dbt_target_dir_path</span><span class="p">,</span>
-            <span class="n">luma_url</span><span class="o">=</span><span class="n">luma_url</span><span class="p">,</span>
-            <span class="n">follow</span><span class="o">=</span><span class="n">luma_follow</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">upload_metadata_luma</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
 
     <span class="c1"># Upload metadata to Perspective Catalog.</span>
     <span class="k">if</span> <span class="n">enable_perspective</span><span class="p">:</span>
