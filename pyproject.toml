@@ -1,6 +1,6 @@
 [project]
 name = "viadot2"
-version = "2.17.2"
+version = "2.17.4"
 description = "A simple data ingestion library to guide data flows from some places to other places."
 authors = [
     { name = "acivitillo", email = "acivitillo@dyvenia.com" },
@@ -154,8 +154,6 @@ ignore = [
     "D300",
     "D101",
     "D417",
-    "ANN101",
-    "ANN102", # Type annotation for `cls`.
     "ANN002",
     "ANN003",
     "ANN202", # Return type annotation of private functions.
