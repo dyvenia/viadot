@@ -8,10 +8,6 @@ from prefect import flow
 from prefect.logging import get_run_logger
 
 from viadot.config import get_source_credentials
-from viadot.orchestration.dbt.incremental_store import (
-    S3IncrementalStore,
-    build_incremental_state,
-)
 from viadot.orchestration.prefect.tasks import (
     df_to_redshift_spectrum,
     salesforce_to_df,
@@ -20,10 +16,14 @@ from viadot.orchestration.prefect.utils import (
     with_flow_timeout_param,
     with_state_tracking_and_downstream_triggering,
 )
+from viadot.orchestration.s3.incremental_store import (
+    S3IncrementalStore,
+    build_incremental_state,
+)
 
 
 @flow(
-    name="Salesforce extraction to redshift spectrum",
+    name="Incremental Salesforce extraction to redshift spectrum",
     retries=1,
     retry_delay_seconds=60,
 )
