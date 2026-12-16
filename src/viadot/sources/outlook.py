@@ -235,7 +235,7 @@ class Outlook(Source):
                         "subject": subject,
                         "recivers": recivers.strip(", "),
                         "received_time": fetched.get("receivedDateTime"),
-                        "mail_adress": mailbox_name.split("@")[0]
+                        "mail_adress": mailbox_name.split("@", maxsplit=1)[0]
                         .replace(".", "_")
                         .replace("-", "_"),
                     }

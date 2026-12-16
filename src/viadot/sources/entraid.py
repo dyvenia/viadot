@@ -94,7 +94,7 @@ class EntraID(Source):
               a non-2xx status.
             aiohttp.ClientError: If a network-related error occurs.
         """
-        token_url = f'https://login.microsoftonline.com/{self.credentials.get("tenant_id")}/oauth2/v2.0/token'
+        token_url = f"https://login.microsoftonline.com/{self.credentials.get('tenant_id')}/oauth2/v2.0/token"
 
         token_data = {
             "grant_type": "client_credentials",

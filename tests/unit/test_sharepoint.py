@@ -488,7 +488,6 @@ def test_mixed_file_extensions(sharepoint):
             file_url=url + "/file1.xlsx",
             sheet_name=None,
             na_values=None,
-            **{},
         )
 
         assert not df.empty

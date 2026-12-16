@@ -144,13 +144,19 @@ class Trino(Source):
         self.logger.info(f"Data from table '{fqn}' has been successfully removed.")
 
     def _check_if_table_exists(self, table_name: str, schema_name: str) -> None:
-        query = f"""
+        query = """
 SELECT *
 FROM INFORMATION_SCHEMA.TABLES
-WHERE TABLE_SCHEMA = '{schema_name}'
-AND TABLE_NAME = '{table_name}'"""
+WHERE TABLE_SCHEMA = :schema_name
+AND TABLE_NAME = :table_name"""
         with self.get_connection() as connection:
-            results = list(self.run(query, connection=connection))
+            results = list(
+                self.run(
+                    query,
+                    connection=connection,
+                    parameters={"schema_name": schema_name, "table_name": table_name},
+                )
+            )
         return len(results) > 0
 
     def get_schemas(self) -> list[str]:
@@ -335,13 +341,17 @@ WITH (
 )"""
 
     def run(
-        self, sql: str, connection: Connection
+        self,
+        sql: str,
+        connection: Connection,
+        parameters: dict[str, object] | None = None,
     ) -> Generator[tuple, None, None] | None:
         """Run a SQL query.
 
         Args:
             sql (str): _description_
             connection (Connection): _description_
+            parameters (dict[str, object] | None): Values bound to named SQL parameters.
 
         Yields:
             Generator[tuple, None, None] | None: _description_
@@ -357,7 +367,9 @@ WITH (
 
         try:
             # Execute with server-side cursor of size 5000.
-            result = connection.execution_options(yield_per=5000).execute(text(sql))
+            result = connection.execution_options(yield_per=5000).execute(
+                text(sql), parameters or {}
+            )
         except Exception as e:
             msg = f"Failed executing SQL:\n{sql}"
             raise ValueError(msg) from e

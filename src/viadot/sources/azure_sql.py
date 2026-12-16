@@ -57,7 +57,7 @@ class AzureSQL(SQLServer):
             BULK INSERT {fqn} FROM '{source_path}'
             WITH (
                 CHECK_CONSTRAINTS,
-                DATA_SOURCE='{self.credentials['data_source']}',
+                DATA_SOURCE='{self.credentials["data_source"]}',
                 DATAFILETYPE='char',
                 FIELDTERMINATOR='{sep}',
                 ROWTERMINATOR='0x0a',
@@ -101,8 +101,7 @@ class AzureSQL(SQLServer):
                 By default '{external_database_name}_credential`.
         """
         # stupid Microsoft thing
-        if sas_token.startswith("?"):
-            sas_token = sas_token[1:]
+        sas_token = sas_token.removeprefix("?")
 
         if credential_name is None:
             credential_name = f"{external_database_name}_credential"

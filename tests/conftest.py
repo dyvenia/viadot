@@ -173,8 +173,8 @@ def hubspot_config_key():
 
 
 @pytest.fixture(scope="session", autouse=True)
-def LUMA_URL():
-    return os.environ.get("LUMA_URL")
+def PERSPECTIVE_URL():
+    return os.environ.get("PERSPECTIVE_URL")
 
 
 @pytest.fixture(scope="session", autouse=True)

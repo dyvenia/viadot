@@ -126,7 +126,7 @@ def sap_rfc_to_df(  # noqa: PLR0913
     if arrow_table.num_rows > 0:
         logger.info("Data has been downloaded successfully.")
     else:
-        logger.warn("Task finished but NO data was downloaded.")
+        logger.warning("Task finished but NO data was downloaded.")
 
     return arrow_table.to_pandas(
         types_mapper=None, split_blocks=True, self_destruct=True

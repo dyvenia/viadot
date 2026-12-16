@@ -284,9 +284,9 @@ def test_scan_directories_recursive_search(
 
         assert isinstance(res_dict, dict)
         assert isinstance(res_list, list)
-        assert (
-            len(res_dict) == 1
-        ), f"Expected 1 file, got {len(res_dict)}. Result: {res_dict}"
+        assert len(res_dict) == 1, (
+            f"Expected 1 file, got {len(res_dict)}. Result: {res_dict}"
+        )
         assert nested_file.paths[0] in res_dict
         assert res_dict[nested_file.path[0]] == mock_file_content
         mock_is_matching.assert_any_call(
@@ -301,7 +301,7 @@ def test_scan_directories_recursive_search(
 @patch("smbclient.scandir")
 def test_empty_directory_scan(mock_scandir, smb_instance):
     """Test scanning empty directory structure."""
-    mock_scandir.side_effect = lambda path: [] if path == "/empty" else []
+    mock_scandir.return_value = []
 
     smb_instance._handle_matching_file = MagicMock()
     smb_instance._scan_directories(["/empty"], None, None, None)

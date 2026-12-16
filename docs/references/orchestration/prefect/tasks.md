@@ -38,8 +38,6 @@
 
 ::: viadot.orchestration.prefect.tasks.hubspot_to_df
 
-::: viadot.orchestration.prefect.tasks.luma_ingest_task
-
 ::: viadot.orchestration.prefect.tasks.mediatool_to_df
 
 ::: viadot.orchestration.prefect.tasks.mindful_to_df

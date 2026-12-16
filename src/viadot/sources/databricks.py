@@ -8,7 +8,7 @@ import pandas as pd
 
 
 try:
-    from delta.tables import *  # noqa
+    from pyspark.sql import SparkSession
     import pyspark.sql.dataframe as spark
 except ModuleNotFoundError as e:
     msg = "Missing required modules to use Databricks source."
@@ -117,7 +117,7 @@ class Databricks(Source):
         with Path.open(Path.expanduser("~/.databricks-connect"), "w") as f:
             json.dump(db_connect_config, f)
 
-        return SparkSession.builder.getOrCreate()  # noqa
+        return SparkSession.builder.getOrCreate()
 
     def _create_spark_connect_session(self):
         """Establish a connection to a Databricks cluster.
@@ -125,7 +125,7 @@ class Databricks(Source):
         Returns:
             SparkSession: A configured SparkSession object.
         """
-        from databricks.connect import DatabricksSession
+        from databricks.connect import DatabricksSession  # noqa: PLC0415
 
         workspace_instance_name = self.credentials.get("host").split("/")[2]
         port = self.credentials.get("port")

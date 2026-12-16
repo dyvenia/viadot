@@ -7,6 +7,7 @@ import aiohttp
 import pandas as pd
 import pytest
 
+import viadot.sources.entraid as ent_mod
 from viadot.sources.entraid import EntraID
 
 
@@ -253,8 +254,6 @@ def test_to_df_calls_cleanup_and_validate(monkeypatch):
         assert tests == {"k": "v"}
 
     # Patch symbols as imported in module namespace
-    import viadot.sources.entraid as ent_mod
-
     monkeypatch.setattr(ent_mod, "remove_newlines_and_tabs", fake_cleanup)
     monkeypatch.setattr(ent_mod, "validate", fake_validate)
 

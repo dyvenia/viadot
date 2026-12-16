@@ -22,5 +22,3 @@ class MissingPrefectBlockError(Exception):
     Args:
         message (str, optional): A custom message to pass.
     """
-
-    pass

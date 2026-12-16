@@ -85,4 +85,3 @@ class UKCarbonIntensity(Source):
 
     def query(self) -> None:
         """Queries the API."""
-        ...

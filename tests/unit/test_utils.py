@@ -36,13 +36,8 @@ def test_single_quotes_inside():
     test_insert_query = gen_bulk_insert_query_from_df(
         df1, table_fqn="test_schema.test_table"
     )
-    test_value_escaped = "'a''b'"
-    assert (
-        test_insert_query
-        == f"""INSERT INTO test_schema.test_table (a, b)
-
-VALUES ({test_value_escaped}, 'a')"""
-    ), test_insert_query
+    expected_query = "INSERT INTO test_schema.test_table (a, b)\n\nVALUES ('a''b', 'a')"
+    assert test_insert_query == expected_query, test_insert_query
 
 
 def test_single_quotes_outside():
@@ -58,13 +53,10 @@ def test_single_quotes_outside():
     test_insert_query = gen_bulk_insert_query_from_df(
         df1, table_fqn="test_schema.test_table"
     )
-    test_value_escaped = "'''a'''"
-    assert (
-        test_insert_query
-        == f"""INSERT INTO test_schema.test_table (a, b)
-
-VALUES ({test_value_escaped}, 'b')"""
-    ), test_insert_query
+    expected_query = (
+        "INSERT INTO test_schema.test_table (a, b)\n\nVALUES ('''a''', 'b')"
+    )
+    assert test_insert_query == expected_query, test_insert_query
 
 
 def test_double_quotes_inside():
@@ -80,13 +72,10 @@ def test_double_quotes_inside():
     test_insert_query = gen_bulk_insert_query_from_df(
         df1, table_fqn="test_schema.test_table"
     )
-    test_value_escaped = """'a "b"'"""
-    assert (
-        test_insert_query
-        == f"""INSERT INTO test_schema.test_table (a, b)
-
-VALUES ({test_value_escaped}, 'c')"""
-    ), test_insert_query
+    expected_query = (
+        "INSERT INTO test_schema.test_table (a, b)\n\nVALUES ('a \"b\"', 'c')"
+    )
+    assert test_insert_query == expected_query, test_insert_query
 
 
 def test_handle_api_request():
