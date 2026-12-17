@@ -70,7 +70,7 @@ def test_connection_string(source):
     conn_str = source.connection_string
 
     assert (
-        conn_str 
+        conn_str
         == "DRIVER={HDBODBC};serverNode=sap:123;databaseName=database;UID=user;PWD=xyz;"
     )
 
@@ -83,11 +83,11 @@ def test_connection_string_with_ssl_disabled():
         database="database",
         ssl_certificate=False,
     )
-    source=SAPODBC(credentials=credentials)
+    source = SAPODBC(credentials=credentials)
     conn_str = source.connection_string
 
     assert (
-        conn_str 
+        conn_str
         == "DRIVER={HDBODBC};serverNode=sap:123;databaseName=database;UID=user;sslValidateCertificate=false;"
     )
 
@@ -95,7 +95,7 @@ def test_connection_string_with_ssl_disabled():
 def test_connection(source, monkeypatch):
     mock_conn = Mock()
 
-    connect = Mock(return_value = mock_conn)
+    connect = Mock(return_value=mock_conn)
 
     monkeypatch.setattr(
         "viadot.sources.sap_odbc.pyodbc.connect",
@@ -126,8 +126,8 @@ def test_run_select_query(source, mock_connection, mock_cursor):
 def test_schemas(source, monkeypatch):
     run = Mock(
         return_value=[
-        ("SYS",),
-        ("DBO",),
+            ("SYS",),
+            ("DBO",),
         ]
     )
 
@@ -140,8 +140,8 @@ def test_schemas(source, monkeypatch):
 
 def test_tables(source, monkeypatch):
     run = Mock(return_value=[
-        ("DBO", "CUSTOMERS"),
-        ("DBO", "ORDERS"),
+            ("DBO", "CUSTOMERS"),
+            ("DBO", "ORDERS"),
         ]
     )
 
@@ -151,7 +151,8 @@ def test_tables(source, monkeypatch):
 
 
 def test_exists_returns_true(source, monkeypatch):
-    run = Mock(return_value=[
+    run = Mock(
+        return_value=[
             ("CUSTOMERS"),
         ]
     )

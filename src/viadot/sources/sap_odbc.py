@@ -34,6 +34,7 @@ class SAPODBCCredentials(BaseModel):
     ssl_certificate: bool | None = None
     encrypt: bool | None = None
 
+
 class SAPODBC(Source):
     """Quering the SAP via ODBC source using pyodbc library."""
 
@@ -87,7 +88,7 @@ class SAPODBC(Source):
         self.password = self.credentials.get("password")
 
         conn_str = f"DRIVER={{{self.driver}}};serverNode={self.host}:{self.port};"
-        
+
         if self.database:
             conn_str += f"databaseName={self.database};"
         if self.username:
@@ -113,7 +114,6 @@ class SAPODBC(Source):
             self._con = pyodbc.connect(self.connection_string, timeout=5)
             self._con.timeout = self.timeout
         return self._con
-
 
     def run(self, query: str) -> list[Record] | bool:
         """Execute a query and return the result.
@@ -186,17 +186,6 @@ class SAPODBC(Source):
             the data.
             if_empty (Literal["warn", "skip", "fail"], optional): What to do if the
                 query returns no data. Defaults to None.
-            tests (dict[str, Any], optional): A dictionary with optional list of tests
-                to verify the output dataframe. If defined, triggers the `validate`
-                function from utils. Defaults to None.
-                Available tests:
-                    - `column_size`: dict{column: size}
-                    - `column_unique_values`: list[columns]
-                    - `column_list_to_match`: list[columns]
-                    - `dataset_row_count`: dict: {'min': number, 'max', number}
-                    - `column_match_regex`: dict: {column: 'regex'}
-                    - `column_sum`: dict: {column: {'min': number, 'max': number}}
-                Defaults to: None
 
         Returns:
             pd.DataFrame: The resulting data as a pandas DataFrame.
@@ -219,8 +208,5 @@ class SAPODBC(Source):
             df = pd.DataFrame()
 
         cursor.close()
-
-        # if tests:
-        #     validate(df=df, tests=tests)
 
         return df
