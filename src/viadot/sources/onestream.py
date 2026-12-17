@@ -124,20 +124,14 @@ class OneStream(Source):
             KeyError: If the expected response key is missing.
         """
         if not response.ok:
-            msg = (
-                f"OneStream API request failed with HTTP {response.status_code}: "
-                f"{response.text[:500]!r}"
-            )
+            msg = f"OneStream API request failed with HTTP {response.status_code}: {response.text[:500]!r}"
             self.logger.error(msg)
             raise RuntimeError(msg)
 
         try:
             json_response = response.json()
         except ValueError as exc:
-            msg = (
-                f"OneStream API returned non-JSON response (HTTP {response.status_code}): "
-                f"{response.text[:500]!r}"
-            )
+            msg = f"OneStream API returned non-JSON response (HTTP {response.status_code}): {response.text[:500]!r}"
             self.logger.exception(msg)
             raise ValueError(msg) from exc
 
@@ -436,29 +430,55 @@ class OneStream(Source):
         )
         return self._extract_data_from_response(response, results_table_name)
 
+    def _format_dm_subst_var_value(self, value: str | float | list | tuple) -> str:
+        """Format a substitution variable value for a Data Management sequence.
+
+        Lists and tuples are rendered as a bracketed, comma-separated selection,
+        e.g. ["C#Local", "C#EUR"] -> "[C#Local, C#EUR]". Other values are converted
+        with str(), so pre-formatted strings such as "[C#Local, C#EUR]" are passed
+        through unchanged.
+
+        Raises:
+            ValueError: If an empty list or tuple is provided.
+        """
+        if isinstance(value, list | tuple):
+            if not value:
+                msg = "Substitution variable selection cannot be an empty list."
+                raise ValueError(msg)
+            return "[" + ", ".join(str(item) for item in value) + "]"
+        return str(value)
+
     def _run_data_management_seq(
         self,
         dm_seq_name: str,
-        custom_subst_vars: dict | None = None,
+        custom_subst_vars: dict[str, Any] | None = None,
+        workspace_name: str | None = None,
     ) -> requests.Response:
         """Executes a Data Management (DM) sequence in OneStream using the API.
 
-        Constructs and sends a POST request to the OneStream DataManagement API to run
-        the specified sequence, optionally including custom substitution variables.
-
         Args:
             dm_seq_name (str): The name of the Data Management sequence to execute.
-            custom_subst_vars (dict[str, Any], optional): A dictionary mapping
-                substitution variable names to lists of possible values
-                to pass to the sequence. Defaults to None.
+            custom_subst_vars (dict[str, Any], optional): Substitution variables
+                passed to the sequence (e.g. the apiExtract_* variables). Unlike
+                for Data Adapters and SQL queries, lists are NOT expanded into
+                separate requests. A list is sent as a single multiple selection
+                in brackets, e.g. ["C#Local", "C#EUR"] -> "[C#Local, C#EUR]".
+                Defaults to None.
+            workspace_name (str, optional): Workspace containing the
+                      sequence. Defaults to None (not sent).
 
         Returns:
-            requests.Response: The HTTP response object returned by the API after
-                executing the sequence.
+            requests.Response: The HTTP response returned by the API.
+
+        Raises:
+            ValueError: If a substitution variable is an empty list.
         """
         custom_subst_vars = custom_subst_vars or {}
         custom_subst_vars_str = self._unpack_custom_subst_vars_to_string(
-            custom_subst_vars
+            {
+                key: self._format_dm_subst_var_value(value)
+                for key, value in custom_subst_vars.items()
+            }
         )
 
         endpoint = self.base_url.rstrip("/") + "/api/DataManagement/ExecuteSequence"
@@ -468,21 +488,21 @@ class OneStream(Source):
             "Authorization": f"Bearer {self.api_token}",
         }
 
-        payload = json.dumps(
-            {
-                "BaseWebServerUrl": self.base_url.rstrip("/") + "/OneStreamWeb",
-                "ApplicationName": self.application,
-                "SequenceName": dm_seq_name,
-                "CustomSubstVarsAsCommaSeparatedPairs": custom_subst_vars_str,
-            }
-        )
+        body: dict[str, Any] = {
+            "BaseWebServerUrl": self.base_url.rstrip("/") + "/OneStreamWeb",
+            "ApplicationName": self.application,
+            "SequenceName": dm_seq_name,
+            "CustomSubstVarsAsCommaSeparatedPairs": custom_subst_vars_str,
+        }
+        if workspace_name:
+            body["WorkspaceName"] = workspace_name
 
         return handle_api_request(
             method="POST",
             url=endpoint,
             params=self.params,
             headers=headers,
-            data=payload,
+            data=json.dumps(body),
             timeout=(60, 3600),
         )
 
