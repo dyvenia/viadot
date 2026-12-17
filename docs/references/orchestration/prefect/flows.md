@@ -8,6 +8,26 @@
 
 ::: viadot.orchestration.prefect.flows.cloud_for_customers_to_databricks
 
+::: viadot.orchestration.prefect.flows.cornerstone_to_redshift_spectrum
+
+### Cornerstone PII column encryption
+
+The `cornerstone_to_redshift_spectrum` flow can encrypt selected DataFrame columns
+before the Redshift Spectrum writer is called. Configure `columns_to_encrypt` with
+the exact returned column names and set `encryption_key_secret` to the name of a
+Prefect `Secret` block. The orchestration task resolves the Secret and passes its
+value as `encryption_key` to the Cornerstone connector. The Secret value must be
+the URL-safe Base64 Fernet key as a raw string. The same key must be made available
+to the downstream processor(s).
+
+The feature uses Fernet authenticated encryption. Each non-null value is serialized
+as a UTF-8 JSON scalar and encrypted into a Fernet token string. This preserves JSON
+scalar types such as strings, numeric identifiers, and booleans when decrypted;
+null values remain null.
+
+Configured columns missing from a non-empty response, an absent/unusable Secret, or
+an encryption error fails the run before the Spectrum writer is called.
+
 ::: viadot.orchestration.prefect.flows.customer_gauge_to_adls
 
 ::: viadot.orchestration.prefect.flows.duckdb_to_parquet
