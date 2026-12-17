@@ -39,6 +39,8 @@ def cornerstone_to_redshift_spectrum(  # noqa: PLR0913
     aws_sep: str = ",",
     aws_config_key: str | None = None,
     aws_credentials_secret: str | None = None,
+    columns_to_encrypt: list[str] | None = None,
+    encryption_key_secret: str | None = None,
 ) -> None:
     """Extract one Cornerstone resource and publish it to Redshift Spectrum.
 
@@ -59,6 +61,8 @@ def cornerstone_to_redshift_spectrum(  # noqa: PLR0913
         aws_sep: CSV delimiter; ignored for Parquet output.
         aws_config_key: viadot config key containing AWS credentials.
         aws_credentials_secret: Prefect Secret block name containing AWS credentials.
+        columns_to_encrypt: Optional Cornerstone columns to Fernet-encrypt before load.
+        encryption_key_secret: Prefect Secret block name containing the Fernet key.
 
     Note:
         State tracking and downstream-node triggering parameters are injected by
@@ -69,6 +73,8 @@ def cornerstone_to_redshift_spectrum(  # noqa: PLR0913
         query_params=query_params,
         config_key=cornerstone_config_key,
         credentials_secret=cornerstone_credentials_secret,
+        columns_to_encrypt=columns_to_encrypt,
+        encryption_key_secret=encryption_key_secret,
     )
     df_to_redshift_spectrum(
         df=dataframe,
