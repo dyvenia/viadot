@@ -61,8 +61,8 @@ class SAPODBC(Source):
             validated_creds = raw_creds.dict(by_alias=True)
         else:
             validated_creds = SAPODBCCredentials(**raw_creds).dict(
-            by_alias=True
-        )  # validate the credentials
+                by_alias=True
+            )  # validate the credentials
 
         super().__init__(*args, credentials=validated_creds, **kwargs)
 
@@ -86,8 +86,7 @@ class SAPODBC(Source):
         self.encrypt = self.credentials.get("encrypt")
         self.password = self.credentials.get("password")
 
-        conn_str = (f"DRIVER={{{self.driver}}};"
-                    f"serverNode={self.host}:{self.port};")
+        conn_str = f"DRIVER={{{self.driver}}};serverNode={self.host}:{self.port};"
         
         if self.database:
             conn_str += f"databaseName={self.database};"
@@ -104,7 +103,7 @@ class SAPODBC(Source):
         return conn_str
 
     @property
-    def connection(self) ->  pyodbc.Connection:
+    def connection(self) -> pyodbc.Connection:
         """Create or return an existing ODBC connection.
 
         Returns:
@@ -129,16 +128,11 @@ class SAPODBC(Source):
         cursor = self.connection.cursor()
         cursor.execute(query)
 
-        result = (
-            cursor.fetchall()
-            if cursor.description is not None
-            else True
-        )
+        result = cursor.fetchall() if cursor.description is not None else True
 
         cursor.close()
 
         return result
-
 
     @property
     def schemas(self) -> list[str]:
@@ -149,9 +143,8 @@ class SAPODBC(Source):
     @property
     def tables(self) -> list[str]:
         """Return a list of all tables in the database."""
-        tables_tuples = self.run(
-            "select schema_name, table_name from sys.tables"
-        )
+        tables_tuples = self.run("select schema_name, table_name from sys.tables")
+
         return [".".join(row) for row in tables_tuples]
 
     def exists(self, table: str, schema: str | None = None) -> bool:
@@ -214,7 +207,6 @@ class SAPODBC(Source):
         cursor.execute(query)
 
         if cursor.description is not None:
-
             columns = [column[0] for column in cursor.description]
             rows = cursor.fetchall()
 

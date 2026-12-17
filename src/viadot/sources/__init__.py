@@ -118,5 +118,3 @@ if find_spec("jaydebeapi"):
     from viadot.sources.informix import Informix  # noqa: F401
 
     __all__.extend(["Informix"])
-
-

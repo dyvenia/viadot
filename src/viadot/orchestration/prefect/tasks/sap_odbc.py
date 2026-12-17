@@ -47,7 +47,7 @@ def sap_odbc_to_df(
         credentials
         or get_source_credentials(config_key)
         or get_credentials(credentials_secret)
-    ) # type: ignore
+    )  # type: ignore
     sap_odbc = SAPODBC(credentials=credentials)
     df = sap_odbc.to_df(query=query, tests=tests)
     nrows = df.shape[0]
