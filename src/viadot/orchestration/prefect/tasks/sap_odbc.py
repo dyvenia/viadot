@@ -1,6 +1,6 @@
 """Tasks for interacting with SAP OBDC."""
 
-from typing import Any, Literal
+from typing import Any
 
 import pandas as pd
 from prefect import task
@@ -11,6 +11,7 @@ from viadot.orchestration.prefect.exceptions import MissingSourceCredentialsErro
 from viadot.orchestration.prefect.utils import get_credentials
 from viadot.sources.base import Record
 from viadot.sources.sap_odbc import SAPODBC
+
 
 @task(retries=3, retry_delay_seconds=10, timeout_seconds=60 * 60 * 3)
 def sap_odbc_to_df(

@@ -43,6 +43,7 @@ from .vid_club import VidClub
 
 
 __all__ = [
+    "SAPOBDC",
     "SMB",
     "TM1",
     "AzureSQL",
@@ -69,7 +70,6 @@ __all__ = [
     "PowerBiAuth",
     "PowerBiDefaultReportParser",
     "PowerBiWorkspaceInfo",
-    "SAPOBDC",
     "SMBClient",
     "SQLServer",
     "SQLite",

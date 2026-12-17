@@ -91,7 +91,6 @@ __all__ = [
     "sap_odbc_to_parquet",
     "sap_to_parquet",
     "sap_to_redshift_spectrum",
-    "sap_to_redshift_spectrum",
     "sftp_to_adls",
     "sharepoint_list_to_redshift_spectrum",
     "sharepoint_to_adls",
