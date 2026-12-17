@@ -13,7 +13,7 @@ def credentials():
         port="123",
         database="database",
         username="user",
-        password="xyz", # noqa: S106
+        password="xyz",  # noqa: S106
     )
 
 
@@ -55,7 +55,7 @@ def test_credentials_required():
     with pytest.raises(ValueError, match="host"):
         SAPODBCCredentials(
             username="user",
-            password="xyz", # noqa: S106
+            password="xyz",  # noqa: S106
         )
 
 

@@ -1,6 +1,6 @@
 """SAP ODBC source class."""
 
-from typing import Any, Literal
+from typing import Literal
 
 import pandas as pd
 from pydantic import BaseModel, SecretStr
