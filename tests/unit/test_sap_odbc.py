@@ -139,7 +139,8 @@ def test_schemas(source, monkeypatch):
 
 
 def test_tables(source, monkeypatch):
-    run = Mock(return_value=[
+    run = Mock(
+        return_value=[
             ("DBO", "CUSTOMERS"),
             ("DBO", "ORDERS"),
         ]
