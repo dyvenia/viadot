@@ -176,7 +176,6 @@ class SAPODBC(Source):
         query: str,
         connection: pyodbc.Connection | None = None,
         if_empty: Literal["warn", "skip", "fail"] = "warn",
-        tests: dict[str, Any] | None = None,
     ) -> pd.DataFrame:
         """Execute a query and return the result as a pandas DataFrame.
 
