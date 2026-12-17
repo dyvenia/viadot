@@ -148,7 +148,7 @@ def onestream_to_df(
     return onestream.to_df(api=api, if_empty=if_empty, **kwargs)
 
 
-@task(retries=3, log_prints=True, retry_delay_seconds=10, timeout_seconds=60 * 60)
+@task(retries=0, log_prints=True, retry_delay_seconds=10, timeout_seconds=60 * 60)
 def onestream_run_data_management_seq(
     base_url: str,
     application: str,
@@ -156,7 +156,8 @@ def onestream_run_data_management_seq(
     credentials_secret: str | None = None,
     credentials: dict[str, Any] | None = None,
     config_key: str | None = None,
-    custom_subst_vars: dict[str, list[Any]] | None = None,
+    custom_subst_vars: dict[str, str | list[Any]] | None = None,
+    workspace_name: str | None = None,
     params: dict[str, str] | None = None,
 ) -> requests.Response:
     """Run a OneStream Data Management Sequence.
@@ -169,18 +170,19 @@ def onestream_run_data_management_seq(
         credentials (dict[str, Any], optional): Credentials to OneStream.
             If provided, this value has priority over `config_key`
             and `credentials_secret`. Defaults to None.
-        config_key (str,optional): Viadot config key. Defaults to None.
-        custom_subst_vars (dict[str, list[Any]], optional): A dictionary mapping
-            substitution variable names to lists of possible values.Substition variables
-            used as substitution variables that are mapped to the column names in the
-            Data Adapter configuration.They provides a kind of SQL WHERE clause for rows
-            filtering where variable refers to a name of a set containings a list
-            of possible values.
-            For example: "prm_activity_region":["MK", "LG"]
-                        refers to column UD3 that has custom variable mapping of
-                        prm_activity_region.Data will be extracted only for rows where
-                        the values (MK,LG) are present.
+        config_key (str, optional): Viadot config key. Defaults to None.
+        custom_subst_vars (dict[str, str | list[Any]], optional): Variables passed
+            to the sequence (e.g. the apiExtract_* variables). A list is sent as
+            one multiple selection in brackets, e.g. ["C#Local", "C#EUR"] becomes
+            "[C#Local, C#EUR]". A string is sent unchanged. Defaults to None.
+        workspace_name (str, optional): Workspace containing the sequence.
+            Defaults to None.
         params (dict[str, str], optional): API parameters. Defaults to None.
+
+    Raises:
+        MissingSourceCredentialsError: If none of `credentials`, `config_key`,
+            or `credentials_secret` is provided.
+        RuntimeError: If OneStream returns a non-success HTTP status.
 
     Returns:
         requests.Response: Sequence execution response.
@@ -201,8 +203,14 @@ def onestream_run_data_management_seq(
         params=params,
     )
 
-    return onestream.execute(
+    response = onestream.execute(
         api="run_data_management_seq",
         dm_seq_name=dm_seq_name,
         custom_subst_vars=custom_subst_vars,
+        workspace_name=workspace_name,
     )
+    if not response.ok:
+        msg = f"OneStream sequence {dm_seq_name!r} failed with HTTP {response.status_code}: {response.text[:500]!r}"
+        raise RuntimeError(msg)
+
+    return response

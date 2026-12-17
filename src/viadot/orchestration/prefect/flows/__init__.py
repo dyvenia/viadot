@@ -29,6 +29,9 @@ from .mysql_to_redshift_spectrum import mysql_to_redshift_spectrum
 from .onestream_data_adapters_to_redshift_spectrum import (
     onestream_data_adapters_to_redshift_spectrum,
 )
+from .onestream_run_dm_seq import (
+    onestream_run_dm_seq,
+)
 from .onestream_sql_query_data_to_redshift_spectrum import (
     onestream_sql_query_data_to_redshift_spectrum,
 )
@@ -83,6 +86,7 @@ __all__ = [
     "mindful_to_adls",
     "mysql_to_redshift_spectrum",
     "onestream_data_adapters_to_redshift_spectrum",
+    "onestream_run_dm_seq",
     "onestream_sql_query_data_to_redshift_spectrum",
     "outlook_to_adls",
     "postgresql_to_redshift_spectrum",
