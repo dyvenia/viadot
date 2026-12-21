@@ -53,7 +53,6 @@ class SAPODBC(Source):
             config_key (str | None, optional): The viadot config key from which to read
                 the credentials. Defaults to None.
         """
-
         raw_creds = credentials or get_source_credentials(config_key) or {}
 
         if isinstance(raw_creds, SAPODBCCredentials):
