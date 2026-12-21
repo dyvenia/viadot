@@ -60,7 +60,7 @@ def test_credentials_required():
 
 
 def test_init_with_given_credentials(credentials):
-    source = SAPODBC(credentials=credentials, timeout=10)
+    source = SAPODBC(credentials=credentials)
 
     assert source.credentials["username"] == "user"
     assert source.credentials["port"] == "123"
@@ -105,8 +105,7 @@ def test_connection(source, monkeypatch):
     connection = source.connection
 
     assert connection is mock_conn
-    connect.assert_called_once_with(source.connection_string, timeout=5)
-    assert mock_conn.timeout == source.timeout
+    connect.assert_called_once_with(source.connection_string)
 
 
 def test_run_select_query(source, mock_connection, mock_cursor):

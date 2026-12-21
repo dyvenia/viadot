@@ -42,7 +42,6 @@ class SAPODBC(Source):
         self,
         credentials: SAPODBCCredentials | None = None,
         config_key: str | None = None,
-        timeout: int = 60 * 60,
         *args,
         **kwargs,
     ):
@@ -54,7 +53,6 @@ class SAPODBC(Source):
             config_key (str | None, optional): The viadot config key from which to read
                 the credentials. Defaults to None.
         """
-        self.timeout = timeout
 
         raw_creds = credentials or get_source_credentials(config_key) or {}
 
@@ -111,7 +109,7 @@ class SAPODBC(Source):
             Connection: The ODBC connection.
         """
         if self._con is None:
-            self._con = pyodbc.connect(self.connection_string, timeout=self.timeout)
+            self._con = pyodbc.connect(self.connection_string)
         return self._con
 
     def run(self, query: str) -> list[Record] | bool:
