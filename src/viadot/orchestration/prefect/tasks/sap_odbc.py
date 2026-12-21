@@ -19,7 +19,6 @@ def sap_odbc_to_df(
     credentials_secret: str | None = None,
     credentials: dict[str, Any] | None = None,
     config_key: str | None = None,
-    tests: dict[str, Any] | None = None,
 ) -> pd.DataFrame:
     """Load the result of a SAP ODBC Database query into a pandas DataFrame.
 
@@ -49,7 +48,7 @@ def sap_odbc_to_df(
         or get_credentials(credentials_secret)
     )  # type: ignore
     sap_odbc = SAPODBC(credentials=credentials)
-    df = sap_odbc.to_df(query=query, tests=tests)
+    df = sap_odbc.to_df(query=query)
     nrows = df.shape[0]
     ncols = df.shape[1]
 
