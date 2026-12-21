@@ -8,6 +8,7 @@ from typing import Any, Literal
 from prefect import get_run_logger, task
 from prefect.deployments import run_deployment
 from prefect.exceptions import ObjectNotFound
+from prefect.runtime import task_run
 
 from viadot.exceptions import MissingStateEntryError
 from viadot.orchestration.dbt.artifact_store import ArtifactStore
@@ -217,11 +218,21 @@ def trigger_downstream_nodes(
     if nodes_to_run:
         logger.info("Triggering downstream nodes ...")
         missing_deployments: list[str] = []
+        trigger_task_run_id = task_run.id
         for node in nodes_to_run:
             # Use ``timeout=0`` so flow metadata is returned immediately.
             deployment_name = f"{flow_name}/dbt_{node}"
             try:
-                run_deployment(name=deployment_name, timeout=0, tags=tags)
+                run_deployment(
+                    name=deployment_name,
+                    timeout=0,
+                    tags=tags,
+                    idempotency_key=(
+                        f"dbt-downstream:{trigger_task_run_id}:{deployment_name}"
+                        if trigger_task_run_id
+                        else None
+                    ),
+                )
             except ObjectNotFound:
                 if on_missing_downstream_deployment == "warn":
                     logger.warning(

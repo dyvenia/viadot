@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 import pandas as pd
@@ -33,6 +32,6 @@ def test_download_file(sharepoint_url, sharepoint_config_key):
 
     test_download_file_flow()
 
-    assert file in os.listdir()
+    assert Path(file).exists()
 
     Path(file).unlink()

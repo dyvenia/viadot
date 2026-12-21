@@ -50,7 +50,6 @@ class Source:
     @abstractmethod
     def query(self) -> list[Record] | bool:
         """Run a query and possibly return the results."""
-        pass
 
     def to_arrow(self, if_empty: Literal["warn", "skip", "fail"] = "warn") -> pa.Table:
         """Creates a pyarrow table from source.

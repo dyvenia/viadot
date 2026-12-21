@@ -118,9 +118,28 @@ class OneStream(Source):
                 the specified key.
 
         Raises:
-            ValueError: If the API response is null or the key is not found.
+            RuntimeError: If the HTTP response status indicates failure.
+            ValueError: If the response is invalid JSON or null.
+            TypeError: If the JSON response is not a dict.
+            KeyError: If the expected response key is missing.
         """
-        json_response = response.json()
+        if not response.ok:
+            msg = (
+                f"OneStream API request failed with HTTP {response.status_code}: "
+                f"{response.text[:500]!r}"
+            )
+            self.logger.error(msg)
+            raise RuntimeError(msg)
+
+        try:
+            json_response = response.json()
+        except ValueError as exc:
+            msg = (
+                f"OneStream API returned non-JSON response (HTTP {response.status_code}): "
+                f"{response.text[:500]!r}"
+            )
+            self.logger.exception(msg)
+            raise ValueError(msg) from exc
 
         if json_response is None:
             self.logger.error(
@@ -128,6 +147,23 @@ class OneStream(Source):
             )
             msg = "API response is null."
             raise ValueError(msg)
+
+        if not isinstance(json_response, dict):
+            msg = (
+                f"OneStream API returned non-dict response ({type(json_response).__name__}): "
+                f"{str(json_response)[:500]!r}"
+            )
+            self.logger.error(msg)
+            raise TypeError(msg)
+
+        if adapter_response_key not in json_response:
+            msg = (
+                f"Key {adapter_response_key!r} not found in OneStream response. "
+                f"Available keys: {list(json_response.keys())}"
+            )
+            self.logger.error(msg)
+            raise KeyError(msg)
+
         return json_response[adapter_response_key]
 
     def _unpack_custom_subst_vars_to_string(

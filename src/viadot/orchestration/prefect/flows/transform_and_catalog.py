@@ -1,4 +1,4 @@
-"""Build specified dbt model(s) and upload the generated metadata to Luma."""
+"""Build specified dbt model(s) and upload generated metadata to Perspective."""
 
 from datetime import datetime, timezone
 import os
@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from prefect import flow, task
 from prefect.logging import get_run_logger
@@ -17,7 +17,6 @@ from viadot.orchestration.prefect.tasks import (
     clone_repo,
     dbt_task,
     dbt_test_failure_notifier,
-    luma_ingest_task,
     perspective_ingest_task,
 )
 from viadot.orchestration.prefect.utils import (
@@ -27,6 +26,10 @@ from viadot.orchestration.prefect.utils import (
     with_flow_timeout_param,
     with_state_tracking_and_downstream_triggering,
 )
+
+
+if TYPE_CHECKING:
+    from pygit2 import Remote, Repository
 
 
 def _build_dbt_git_env(git_repo_token_secret: str | None = None) -> dict[str, str]:
@@ -208,16 +211,29 @@ def _upload_dbt_run_results(
     logger.info(f"Uploaded run results to {run_results_path}.")
 
 
+def _make_single_branch_remote(branch: str):
+    """Restrict pygit2 shallow fetch to a single branch instead of all branches."""
+
+    def _create_remote(
+        repo: "Repository", name: str | bytes, url: str | bytes
+    ) -> "Remote":
+        remote_name = name.decode() if isinstance(name, bytes) else name
+        refspec = f"+refs/heads/{branch}:refs/remotes/{remote_name}/{branch}"
+        return repo.remotes.create(name, url, refspec)
+
+    return _create_remote
+
+
 @flow(
     name="Transform and Catalog",
-    description="Build specified dbt model(s) and upload generated metadata to Luma.",
+    description="Build specified dbt model(s) and upload generated metadata to Perspective.",
 )
 @with_flow_timeout_param()
 @with_state_tracking_and_downstream_triggering(
     node_name_param="model_name",
     node_type="model",
 )
-def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be gone once Luma Catalog support is deprecated.
+def transform_and_catalog(  # noqa: PLR0913
     dbt_repo_url: str | None = None,
     dbt_repo_url_secret: str | None = None,
     dbt_project_path: str = "dbt",
@@ -229,8 +245,6 @@ def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be 
     artifact_store_path: str | None = None,
     artifact_store_type: str = "s3",
     artifact_store_credentials_secret: str | None = None,
-    luma_url: str | None = None,
-    luma_follow: bool = False,
     enable_perspective: bool = False,
     perspective_api_url: str | None = None,
     perspective_api_token_secret: str | None = None,
@@ -243,9 +257,9 @@ def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be 
     *,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
 ) -> State | None:
-    """Build specified dbt model(s) and upload the generated metadata to Luma.
+    """Build specified dbt model(s) and upload generated metadata to Perspective.
 
-    Supports ingesting model run metadata to Luma and Perspective data catalogs.
+    Supports ingesting model run metadata to the Perspective data catalog.
 
     Note that metadata is still ingested even if the preceding `dbt test` task fails.
     This is done in order to capture test failure metadata in the data catalog.
@@ -284,14 +298,6 @@ def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be 
             Currently only ``"s3"`` is supported. Defaults to "s3".
         artifact_store_credentials_secret (str | None, optional): Store credentials for
             dbt artifacts. Omit to use ambient AWS credentials. Defaults to None.
-        luma_url (str, optional): The URL of the Luma instance to ingest into.
-            Defaults to None. NOTE: Do not use loopback/local addresses as the default
-            value or mention them in this docstring — WAF inspects the deployment
-            registration request body and blocks on those strings. The actual fallback
-            address is applied inside the flow body instead.
-        luma_follow (bool, optional): Whether to follow the ingestion process until it's
-            completed (by default, ingestion request is sent without awaiting for the
-            response). By default, `False`.
         enable_perspective (bool, optional): Whether to enable Perspective ingestion.
             Defaults to False.
         perspective_api_url (str, optional): The URL of the Perspective instance to
@@ -344,12 +350,11 @@ def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be 
         from prefect_viadot.flows import transform_and_catalog
 
         my_dbt_repo_url = "https://github.com/dbt-labs/jaffle_shop"
-        my_luma_url = "http://localhost:8000"
-
+        my_perspective_url = "http://localhost:8000"
         transform_and_catalog(
             dbt_repo_url=my_dbt_repo_url
-            dbt_selects={"run": "staging"}
-            luma_url=my_luma_url,
+            dbt_selects={"run": "staging"},
+            perspective_url=my_perspective_url,
             artifact_store_path="s3://my-bucket/dbt/artifacts",
             artifact_store_credentials_secret="my-aws-credentials-block",
         )
@@ -377,13 +382,15 @@ def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be 
         msg = "A valid dbt_repo_url string is required."
         raise TypeError(msg)
 
+    clone_kwargs: dict[str, Any] = {"depth": 1}
+    if dbt_repo_branch:
+        clone_kwargs["checkout_branch"] = dbt_repo_branch
+        clone_kwargs["remote"] = _make_single_branch_remote(dbt_repo_branch)
+
     clone_repo(
         url=dbt_repo_url_value,
         token_secret=dbt_repo_token_secret,
-        **{
-            "checkout_branch": dbt_repo_branch,
-            "depth": 1,
-        },
+        **clone_kwargs,
     )
 
     # Prepare the environment.
@@ -425,21 +432,11 @@ def transform_and_catalog(  # noqa: PLR0913 | Complexity complaints - should be 
     # outside of _run_dbt_transforms().
     mark_state_tracking_success()
 
-    # Upload metadata to Luma Catalog.
     dbt_target_dir_path = (
         Path(dbt_target_dir_path)
         if dbt_target_dir_path
         else dbt_project_path_full / "target"
     )
-
-    if luma_url:
-        upload_metadata_luma = luma_ingest_task.submit(
-            metadata_kind="model_run",
-            metadata_dir_path=dbt_target_dir_path,
-            luma_url=luma_url,
-            follow=luma_follow,
-        )
-        upload_metadata_luma.result()
 
     # Upload metadata to Perspective Catalog.
     if enable_perspective:

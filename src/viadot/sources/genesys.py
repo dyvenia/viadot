@@ -154,14 +154,12 @@ class Genesys(Source):
         if response.ok:
             self.logger.info("Temporary authorization token was generated.")
         else:
-            self.logger.info(
-                f"Failure: { response.status_code !s} - { response.reason }"
-            )
+            self.logger.info(f"Failure: {response.status_code!s} - {response.reason}")
         response_json = response.json()
 
         return {
-            "Authorization": f"{ response_json['token_type'] }"
-            + f" { response_json['access_token']}",
+            "Authorization": f"{response_json['token_type']}"
+            + f" {response_json['access_token']}",
             "Content-Type": "application/json",
         }
 
@@ -578,7 +576,7 @@ class Genesys(Source):
         return pd.merge(df0, dff1, how="outer", on=["conversationId"])
 
     # This is way too complicated for what it's doing...
-    def api_connection(  # noqa: PLR0912, PLR0915, C901.
+    def api_connection(  # noqa: PLR0912, PLR0915, C901
         self,
         endpoint: str | None = None,
         queues_ids: list[str] | None = None,
@@ -819,7 +817,7 @@ class Genesys(Source):
             pd.Dataframe: The response data as a pandas DataFrame plus viadot metadata.
         """
         drop_duplicates = kwargs.get("drop_duplicates", False)
-        validate_df_dict = kwargs.get("validate_df_dict", None)
+        validate_df_dict = kwargs.get("validate_df_dict")
         super().to_df(if_empty=if_empty)
 
         for key in list(self.data_returned.keys()):

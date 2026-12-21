@@ -486,8 +486,8 @@ class CustomerGauge(Source):
                 out = result
 
             if isinstance(field, dict):
-                for item in field:
-                    flattify(field[item], key + item + "_", out)
+                for item, value in field.items():
+                    flattify(value, key + item + "_", out)
             else:
                 out[key[:-1]] = field
 

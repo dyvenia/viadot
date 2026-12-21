@@ -30,7 +30,7 @@ class BigQueryCredentials(BaseModel):
     client_email: str
     client_id: str
     auth_uri: str = "https://accounts.google.com/o/oauth2/auth"
-    token_uri: str = "https://oauth2.googleapis.com/token"
+    token_uri: str = "https://oauth2.googleapis.com/token"  # noqa: S105
     auth_provider_x509_cert_url: str = "https://www.googleapis.com/oauth2/v1/certs"
     client_x509_cert_url: str
 

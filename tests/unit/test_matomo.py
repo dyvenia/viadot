@@ -8,6 +8,8 @@ import pandas as pd
 import pytest
 import requests
 
+from viadot.exceptions import APIError
+from viadot.signals import SKIP
 from viadot.sources.matomo import Matomo, MatomoCredentials
 
 
@@ -142,8 +144,6 @@ def test_fetch_data_with_none_params_raises_validation_error(matomo_instance):
 @patch("viadot.sources.matomo.handle_api_response")
 def test_fetch_data_request_exception(mock_handle_api_response, matomo_instance):
     """Test fetch_data with request exception."""
-    from viadot.exceptions import APIError
-
     mock_handle_api_response.side_effect = requests.exceptions.RequestException(
         "Connection failed"
     )
@@ -263,8 +263,6 @@ def test_to_df_empty_result_warn(matomo_instance):
 
 def test_to_df_empty_result_skip(matomo_instance):
     """Test to_df with empty result and skip if_empty."""
-    from viadot.signals import SKIP
-
     data = {"actionDetails": []}
 
     with pytest.raises(SKIP):
