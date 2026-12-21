@@ -19,6 +19,7 @@ def sap_odbc_to_df(
     credentials_secret: str | None = None,
     credentials: dict[str, Any] | None = None,
     config_key: str | None = None,
+    timeout: int = 60 * 60,
 ) -> pd.DataFrame:
     """Load the result of a SAP ODBC Database query into a pandas DataFrame.
 
@@ -47,7 +48,7 @@ def sap_odbc_to_df(
         or get_source_credentials(config_key)
         or get_credentials(credentials_secret)
     )  # type: ignore
-    sap_odbc = SAPODBC(credentials=credentials)
+    sap_odbc = SAPODBC(credentials=credentials, timeout=timeout)
     df = sap_odbc.to_df(query=query)
     nrows = df.shape[0]
     ncols = df.shape[1]
@@ -64,6 +65,7 @@ def sap_odbc_query(
     credentials_secret: str | None = None,
     credentials: dict[str, Any] | None = None,
     config_key: str | None = None,
+    timeout: int = 60 * 60,
 ) -> list[Record] | bool:
     """Execute a query on SAP ODBC.
 
@@ -88,7 +90,7 @@ def sap_odbc_query(
         or get_source_credentials(config_key)
         or get_credentials(credentials_secret)
     )
-    sap_odbc = SAPODBC(credentials=credentials)
+    sap_odbc = SAPODBC(credentials=credentials, timeout=timeout)
     result = sap_odbc.run(query)
 
     logger.info("Successfully ran the query.")

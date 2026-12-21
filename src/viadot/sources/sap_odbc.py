@@ -111,8 +111,7 @@ class SAPODBC(Source):
             Connection: The ODBC connection.
         """
         if self._con is None:
-            self._con = pyodbc.connect(self.connection_string, timeout=5)
-            self._con.timeout = self.timeout
+            self._con = pyodbc.connect(self.connection_string, timeout=self.timeout)
         return self._con
 
     def run(self, query: str) -> list[Record] | bool:
