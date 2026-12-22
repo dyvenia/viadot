@@ -15,8 +15,7 @@ from viadot.orchestration.prefect.utils import (
 @flow(
     name="run--onestream_data_management_seq",
     description="Run a OneStream Data Management sequence.",
-    retries=0,
-    # retry_delay_seconds=60,
+    retries=0,  # A retry could start the sequence again or lock the API token
 )
 @with_flow_timeout_param()
 @with_state_tracking_and_downstream_triggering(node_name_param="dm_seq_name")
@@ -64,7 +63,10 @@ def onestream_run_dm_seq(
         for details on available state and trigger parameters.
     """
     logger = get_run_logger()
-    logger.info(f"Running OneStream Data Management sequence: {dm_seq_name}")
+    logger.info(
+        f"Running OneStream Data Management sequence: {dm_seq_name} "
+        f"(application: {application}, workspace: {workspace_name})"
+    )
 
     response = onestream_run_data_management_seq(
         base_url=base_url,
