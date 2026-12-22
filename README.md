@@ -70,36 +70,16 @@ pip install viadot2
 
 ### Running the Docker Environment
 
-The project provides the `run.sh` script located in the `docker/` directory to initialize Docker environment with optional configuration for image tags and target platform.
-
-Make sure the script is executable.
+You can build and run the local Docker environment using Docker Compose from the repository root:
 
 ```bash
-chmod +x docker/run.sh
+docker compose -f docker/docker-compose.yml up -d --build
 ```
 
-#### Usage
+To start a single service (viadot-lite, viadot-azure, or viadot-aws) or override the target platform (defaults to linux/amd64 for Apple Silicon compatibility):
 
 ```bash
-docker/run.sh [-t <image_tag>] [-p <platform>]
-```
-
-- -t <image_tag> - set Docker image tag (default: latest)
-- -p <platfrom> - set the target platform for Docker (default: linux/amd64)
-  - This default ensures compatibility on macOS (Apple Silicon). Optionally, you can provide a different platform.
-
-#### Examples
-
-Run with default settings:
-
-```bash
-docker/run.sh
-```
-
-Run with a specific image tag and platform:
-
-```bash
-docker/run.sh -t dev -p linux/amd64
+PLATFORM=linux/amd64 docker compose -f docker/docker-compose.yml up -d --build viadot-lite
 ```
 
 ### Configuration
