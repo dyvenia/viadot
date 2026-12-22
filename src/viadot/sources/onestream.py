@@ -453,6 +453,7 @@ class OneStream(Source):
         dm_seq_name: str,
         custom_subst_vars: dict[str, Any] | None = None,
         workspace_name: str | None = None,
+        max_retries: int = 0,
     ) -> requests.Response:
         """Executes a Data Management (DM) sequence in OneStream using the API.
 
@@ -466,6 +467,8 @@ class OneStream(Source):
                 Defaults to None.
             workspace_name (str, optional): Workspace containing the
                       sequence. Defaults to None (not sent).
+            max_retries (int, optional): Maximum number of retry attempts for
+                failed requests. Defaults to 0 (no retries).
 
         Returns:
             requests.Response: The HTTP response returned by the API.
@@ -504,6 +507,7 @@ class OneStream(Source):
             headers=headers,
             data=json.dumps(body),
             timeout=(60, 3600),
+            max_retries=max_retries,
         )
 
     @add_viadot_metadata_columns
