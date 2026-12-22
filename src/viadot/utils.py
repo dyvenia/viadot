@@ -113,6 +113,7 @@ def handle_api_request(
     params: dict[str, Any] | None = None,
     headers: dict[str, Any] | None = None,
     timeout: tuple = (3.05, 60 * 30),
+    max_retries: int = 3,
     method: Literal["GET", "POST", "DELETE"] = "GET",
     data: str | None = None,
     verify: bool = True,
@@ -129,6 +130,8 @@ def handle_api_request(
             the request. Defaults to None.
         timeout (tuple, optional): A tuple of (connect_timeout, read_timeout) in
             seconds. Defaults to (3.05, 60 * 30).
+        max_retries (int, optional): Maximum number of retries for failed requests.
+            Use 0 for requests that must not be sent twice. Defaults to 3.
         method (Literal["GET", "POST", "DELETE"], optional): The HTTP method to use for
             the request. Defaults to "GET".
         data (str, optional): The request body data as a string. Defaults to None.
@@ -139,7 +142,7 @@ def handle_api_request(
     """
     session = requests.Session()
     retry_strategy = LoggingRetry(
-        total=3,
+        total=max_retries,
         status_forcelist=[429, 500, 502, 503, 504],
         backoff_factor=1,
         allowed_methods=["GET", "POST", "DELETE"],
