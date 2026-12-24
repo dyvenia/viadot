@@ -248,7 +248,9 @@ class SQL(Source):
         cursor.execute(query)
 
         query_sanitized = query.strip().upper()
-        if query_sanitized.startswith("SELECT") or query_sanitized.startswith("WITH"):
+        if (
+            query_sanitized.startswith("SELECT") or query_sanitized.startswith("WITH")
+        ) and cursor.description is not None:
             result = cursor.fetchall()
         else:
             result = True
