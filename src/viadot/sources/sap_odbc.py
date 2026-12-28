@@ -15,6 +15,7 @@ from viadot.utils import add_viadot_metadata_columns
 
 logger = logging.getLogger(__name__)
 
+
 class SAPODBCCredentials(BaseModel):
     """SAP ODBC credentials.
 
@@ -41,6 +42,7 @@ class SAPODBCCredentials(BaseModel):
 
 class SAPODBC(Source):
     """Quering the SAP via ODBC source using pyodbc library."""
+
     DEFAULT_SCHEMA = "dbo"
 
     def __init__(
@@ -152,7 +154,7 @@ class SAPODBC(Source):
                 )
             else:
                 logger.debug(
-                    "Query executed successfully in %.2f seconds. " \
+                    "Query executed successfully in %.2f seconds."
                     "No result set returned.",
                     execution_time,
                 )

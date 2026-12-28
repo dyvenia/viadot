@@ -21,7 +21,7 @@ def credentials():
 def mock_cursor():
     cursor = Mock()
     cursor.description = [
-        ("ID", ),
+        ("ID",),
         ("NAME",),
     ]
     cursor.fetchall.return_value = [
@@ -44,7 +44,6 @@ def source(credentials, mock_connection):
     source.credentials = credentials.model_dump()
     source._con = mock_connection
     return source
-
 
 
 def test_credentials_default():
