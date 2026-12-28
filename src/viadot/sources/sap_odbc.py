@@ -1,5 +1,7 @@
 """SAP ODBC source class."""
 
+import logging
+import time
 from typing import Literal
 
 import pandas as pd
@@ -11,6 +13,8 @@ from viadot.sources.base import Record, Source
 from viadot.utils import add_viadot_metadata_columns
 
 
+logger = logging.getLogger(__name__)
+
 class SAPODBCCredentials(BaseModel):
     """SAP ODBC credentials.
 
@@ -20,9 +24,9 @@ class SAPODBCCredentials(BaseModel):
         - host: The ip address to use for the connection.
         - port: The port to use for the connection.
         - database: The database name to use for the connection.
-        - driver: The drivare name. Default to HDBODBC.
-        - ssl_certificate: The drivare name. Default to True.
-        - encrypt: The drivare name. Default to True.
+        - driver: The drivar name. Defaults to HDBODBC.
+        - ssl_certificate: Whether to validate the SSL certificate. Defaults to True.
+        - encrypt: Whether to encrypt the connection. Defaults to True.
     """
 
     username: str | None = None
@@ -37,6 +41,7 @@ class SAPODBCCredentials(BaseModel):
 
 class SAPODBC(Source):
     """Quering the SAP via ODBC source using pyodbc library."""
+    DEFAULT_SCHEMA = "dbo"
 
     def __init__(
         self,
@@ -111,35 +116,63 @@ class SAPODBC(Source):
             self._con = pyodbc.connect(self.connection_string)
         return self._con
 
-    def run(self, query: str) -> list[Record] | bool:
+    def run(self, query: str) -> tuple[list[Record] | bool, list[str] | None]:
         """Execute a query and return the result.
 
         Args:
             query (str): The query to execute.
 
         Returns:
-            list[Record] | bool: If the query is a select, return the result as a list
-                of records.
+            tuple: query result and column names (if available).
         """
-        cursor = self.connection.cursor()
-        cursor.execute(query)
+        logger.debug("Obtaining database connection...")
+        connection = self.connection
 
-        result = cursor.fetchall() if cursor.description is not None else True
+        logger.debug("Executing query")
+        cursor = connection.cursor()
+        start_time = time.perf_counter()
 
-        cursor.close()
+        try:
+            cursor.execute(query)
 
-        return result
+            columns = (
+                [column[0] for column in cursor.description]
+                if cursor.description is not None
+                else None
+            )
+
+            result = cursor.fetchall() if columns is not None else True
+            execution_time = time.perf_counter() - start_time
+
+            if columns is not None:
+                logger.info(
+                    "Fetched %s rows in %.2f seconds.",
+                    len(result),
+                    execution_time,
+                )
+            else:
+                logger.debug(
+                    "Query executed successfully in %.2f seconds. " \
+                    "No result set returned.",
+                    execution_time,
+                )
+
+        finally:
+            cursor.close()
+            logger.debug("Database cursor closed.")
+
+        return result, columns
 
     @property
     def schemas(self) -> list[str]:
         """Return a list of all schemas."""
-        schemas_tuples = self.run("select schema_name from sys.schemas")
+        schemas_tuples = self.run("select schema_name from sys.schemas")[0]
         return [schema_tuple[0] for schema_tuple in schemas_tuples]
 
     @property
     def tables(self) -> list[str]:
         """Return a list of all tables in the database."""
-        tables_tuples = self.run("select schema_name, table_name from sys.tables")
+        tables_tuples = self.run("select schema_name, table_name from sys.tables")[0]
 
         return [".".join(row) for row in tables_tuples]
 
@@ -164,13 +197,12 @@ class SAPODBC(Source):
                 ON t.schema_id = s.schema_id
             WHERE s.name = '{schema}' AND t.name = '{table}'
         """  # noqa: S608
-        return bool(self.run(list_table_info_query))
+        return bool(self.run(list_table_info_query)[0])
 
     @add_viadot_metadata_columns
     def to_df(
         self,
         query: str,
-        connection: pyodbc.Connection | None = None,
         if_empty: Literal["warn", "skip", "fail"] = "warn",
     ) -> pd.DataFrame:
         """Execute a query and return the result as a pandas DataFrame.
@@ -185,23 +217,16 @@ class SAPODBC(Source):
         Returns:
             pd.DataFrame: The resulting data as a pandas DataFrame.
         """
-        conn = connection or self.connection
+        rows, columns = self.run(query)
 
-        cursor = conn.cursor()
-        cursor.execute(query)
-
-        if cursor.description is not None:
-            columns = [column[0] for column in cursor.description]
-            rows = cursor.fetchall()
-
+        if columns is not None:
             df = pd.DataFrame.from_records(rows, columns=columns)
-
             if df.empty:
                 self._handle_if_empty(if_empty=if_empty)
         else:
-            conn.commit()
             df = pd.DataFrame()
 
-        cursor.close()
-
+        logger.info(
+            f"Successfully downloaded {df.shape[0]} rows and {df.shape[1]} columns of data to a DataFrame."
+        )
         return df

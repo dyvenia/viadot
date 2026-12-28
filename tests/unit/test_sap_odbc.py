@@ -9,23 +9,21 @@ from viadot.sources.sap_odbc import SAPODBC, SAPODBCCredentials
 @pytest.fixture
 def credentials():
     return SAPODBCCredentials(
+        username="user",
+        password="xyz",  # noqa: S106
         host="sap",
         port="123",
         database="database",
-        username="user",
-        password="xyz",  # noqa: S106
     )
-
-
-@pytest.fixture
-def source(credentials):
-    return SAPODBC(credentials)
 
 
 @pytest.fixture
 def mock_cursor():
     cursor = Mock()
-    cursor.description = [("ID",), ("NAME",)]
+    cursor.description = [
+        ("ID", ),
+        ("NAME",),
+    ]
     cursor.fetchall.return_value = [
         (1, "x"),
         (2, "y"),
@@ -40,12 +38,22 @@ def mock_connection(mock_cursor):
     return connection
 
 
+@pytest.fixture
+def source(credentials, mock_connection):
+    source = SAPODBC.__new__(SAPODBC)
+    source.credentials = credentials.model_dump()
+    source._con = mock_connection
+    return source
+
+
+
 def test_credentials_default():
     creds = SAPODBCCredentials(
         username="user",
         host="sap",
         port="123",
     )
+
     assert creds.driver == "HDBODBC"
     assert creds.database is None
     assert creds.ssl_certificate is None
@@ -59,7 +67,12 @@ def test_credentials_required():
         )
 
 
-def test_init_with_given_credentials(credentials):
+def test_init_with_given_credentials(credentials, monkeypatch):
+    monkeypatch.setattr(
+        "viadot.sources.sap_odbc.pyodbc.connect",
+        Mock(),
+    )
+
     source = SAPODBC(credentials=credentials)
 
     assert source.credentials["username"] == "user"
@@ -83,7 +96,10 @@ def test_connection_string_with_ssl_disabled():
         database="database",
         ssl_certificate=False,
     )
-    source = SAPODBC(credentials=credentials)
+
+    source = SAPODBC.__new__(SAPODBC)
+    source.credentials = credentials.model_dump()
+
     conn_str = source.connection_string
 
     assert (
@@ -102,6 +118,8 @@ def test_connection(source, monkeypatch):
         connect,
     )
 
+    source._con = None
+
     connection = source.connection
 
     assert connection is mock_conn
@@ -109,25 +127,29 @@ def test_connection(source, monkeypatch):
 
 
 def test_run_select_query(source, mock_connection, mock_cursor):
-    source._con = mock_connection
-
-    result = source.run("SELECT * FROM test_table")
+    result, columns = source.run("SELECT * FROM test_table")
 
     assert result == [
         (1, "x"),
         (2, "y"),
     ]
+    assert columns == ["ID", "NAME"]
 
+    mock_connection.cursor.assert_called_once()
+    mock_cursor.execute.assert_called_once_with("SELECT * FROM test_table")
     mock_cursor.fetchall.assert_called_once()
     mock_cursor.close.assert_called_once()
 
 
 def test_schemas(source, monkeypatch):
     run = Mock(
-        return_value=[
-            ("SYS",),
-            ("DBO",),
-        ]
+        return_value=(
+            [
+                ("SYS",),
+                ("DBO",),
+            ],
+            ["SCHEMA_NAME"],
+        )
     )
 
     monkeypatch.setattr(source, "run", run)
@@ -139,10 +161,13 @@ def test_schemas(source, monkeypatch):
 
 def test_tables(source, monkeypatch):
     run = Mock(
-        return_value=[
-            ("DBO", "CUSTOMERS"),
-            ("DBO", "ORDERS"),
-        ]
+        return_value=(
+            [
+                ("DBO", "CUSTOMERS"),
+                ("DBO", "ORDERS"),
+            ],
+            ["SCHEMA_NAME", "TABLE_NAME"],
+        )
     )
 
     monkeypatch.setattr(source, "run", run)
@@ -152,9 +177,10 @@ def test_tables(source, monkeypatch):
 
 def test_exists_returns_true(source, monkeypatch):
     run = Mock(
-        return_value=[
-            ("CUSTOMERS"),
-        ]
+        return_value=(
+            [("CUSTOMERS",)],
+            ["TABLE_NAME"],
+        )
     )
 
     monkeypatch.setattr(source, "run", run)
@@ -164,17 +190,14 @@ def test_exists_returns_true(source, monkeypatch):
     assert result is True
 
 
-def test_to_df_select_query(source, mock_connection, mock_cursor):
-    df = source.to_df(
-        query="SELECT * FROM test_table",
-        connection=mock_connection,
-    )
+def test_to_df_select_query(source, mock_cursor):
+    df = source.to_df(query="SELECT * FROM test_table")
 
     assert isinstance(df, pd.DataFrame)
+    assert df.shape == (2, 4)
     assert df["ID"].tolist() == [1, 2]
     assert df["NAME"].tolist() == ["x", "y"]
 
     mock_cursor.execute.assert_called_once_with("SELECT * FROM test_table")
     mock_cursor.fetchall.assert_called_once()
     mock_cursor.close.assert_called_once()
-    mock_connection.commit.assert_not_called()

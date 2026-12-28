@@ -40,22 +40,13 @@ def sap_odbc_to_df(
     if not (credentials or config_key or credentials_secret):
         raise MissingSourceCredentialsError
 
-    logger = get_run_logger()
-
     credentials = (
         credentials
         or get_source_credentials(config_key)
         or get_credentials(credentials_secret)
     )  # type: ignore
     sap_odbc = SAPODBC(credentials=credentials)
-    df = sap_odbc.to_df(query=query)
-    nrows = df.shape[0]
-    ncols = df.shape[1]
-
-    logger.info(
-        f"Successfully downloaded {nrows} rows and {ncols} columns of data to a DataFrame."
-    )
-    return df
+    return sap_odbc.to_df(query=query)
 
 
 @task(retries=3, retry_delay_seconds=10, timeout_seconds=60 * 60 * 3)
