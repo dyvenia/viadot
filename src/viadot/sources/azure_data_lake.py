@@ -238,12 +238,13 @@ class AzureDataLake(Source):
         return df
 
     def ls(self, path: str | None = None) -> list[str]:
-        """Returns a list of files in a path.
+        """List the contents of a folder in Azure Data Lake.
 
         Args:
-            path (str, optional): Path to a folder. Defaults to None.
+            path (str, optional): Folder to list. Defaults to the path set on
+                the lake, or the root (`/`) if no path was configured.
         """
-        path = path or self.path
+        path = path or self.path or "/"
         return self.fs.ls(path)
 
     def rm(self, path: str | None = None, recursive: bool = False) -> None:
