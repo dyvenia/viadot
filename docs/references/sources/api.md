@@ -6,6 +6,8 @@
 
 ::: viadot.sources.cloud_for_customers.CloudForCustomers
 
+::: viadot.sources.cornerstone.Cornerstone
+
 ::: viadot.sources.customer_gauge.CustomerGauge
 
 ::: viadot.sources.epicor.Epicor

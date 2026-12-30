@@ -1,10 +1,13 @@
 """Cornerstone API source connector."""
 
 from collections.abc import Iterator
+import json
+import math
 import time
 from typing import Any, ClassVar, Literal, cast
 from urllib.parse import quote, urlsplit
 
+from cryptography.fernet import Fernet
 import pandas as pd
 from pydantic import BaseModel, field_validator
 import requests
@@ -35,7 +38,7 @@ class CornerstoneCredentials(BaseModel):
         value = value.strip().rstrip("/")
         if not value.startswith(("https://", "http://")):
             message = "base_url must include an http:// or https:// scheme"
-            raise ValueError(message)
+            raise TypeError(message)
         return value
 
 
@@ -58,7 +61,7 @@ class Cornerstone(Source):
     }
     REQUESTS_PER_MINUTE: ClassVar[dict[API_TYPE, int]] = {"deapi": 120}
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         resource: str,
         api: API_TYPE = "deapi",
@@ -66,6 +69,8 @@ class Cornerstone(Source):
         credentials: CornerstoneCredentials | dict[str, Any] | None = None,
         credentials_secret: str | None = None,
         config_key: str | None = None,
+        columns_to_encrypt: list[str] | None = None,
+        encryption_key: str | None = None,
         session: requests.Session | None = None,
         max_retries: int = 3,
         backoff_factor: float = 0.5,
@@ -82,6 +87,8 @@ class Cornerstone(Source):
             credentials_secret: Name of the Prefect Secret block containing the client
                 ID and client secret.
             config_key: viadot configuration key used when credentials are omitted.
+            columns_to_encrypt: Optional DataFrame columns to encrypt before returning.
+            encryption_key: URL-safe Base64 Fernet key for configured columns.
             session: Optional requests session, useful for connection reuse/testing.
             max_retries: Maximum retries for 429 and transient 5xx responses.
             backoff_factor: Base exponential retry delay in seconds.
@@ -95,6 +102,11 @@ class Cornerstone(Source):
         if max_retries < 0:
             message = "max_retries cannot be negative"
             raise ValueError(message)
+
+        self._columns_to_encrypt = self._validate_encryption_columns(columns_to_encrypt)
+        self._encryption_fernet = self._validate_encryption_key(
+            self._columns_to_encrypt, encryption_key
+        )
 
         raw_credentials = self._resolve_raw_credentials(
             credentials,
@@ -158,6 +170,103 @@ class Cornerstone(Source):
 
         message = "Provide Cornerstone credentials or a credentials_secret name"
         raise ValueError(message)
+
+    @staticmethod
+    def _validate_encryption_columns(
+        columns_to_encrypt: list[str] | None,
+    ) -> list[str]:
+        """Validate configured column names without changing their spelling."""
+        if columns_to_encrypt is None or columns_to_encrypt == []:
+            return []
+        if not isinstance(columns_to_encrypt, list) or any(
+            not isinstance(column, str) or not column.strip()
+            for column in columns_to_encrypt
+        ):
+            message = "columns_to_encrypt must be a list of non-empty column names"
+            raise ValueError(message)
+        if len(set(columns_to_encrypt)) != len(columns_to_encrypt):
+            message = "columns_to_encrypt cannot contain duplicate names"
+            raise ValueError(message)
+        return columns_to_encrypt.copy()
+
+    @staticmethod
+    def _validate_encryption_key(
+        columns_to_encrypt: list[str], encryption_key: str | None
+    ) -> Fernet | None:
+        """Validate key material supplied by the orchestration layer."""
+        if not columns_to_encrypt:
+            return None
+        if not isinstance(encryption_key, str) or not encryption_key.strip():
+            message = "encryption_key is required when columns_to_encrypt is set"
+            raise ValueError(message)
+
+        try:
+            return Fernet(encryption_key.encode("ascii"))
+        except (UnicodeEncodeError, TypeError, ValueError):
+            message = "encryption_key is not a valid Fernet key"
+            raise ValueError(message) from None
+
+    def _encrypt_dataframe(self, dataframe: pd.DataFrame) -> pd.DataFrame:
+        """Encrypt configured non-null scalar values in a copy of the DataFrame."""
+        if not self._columns_to_encrypt or self._encryption_fernet is None:
+            return dataframe
+
+        missing_columns = [
+            column
+            for column in self._columns_to_encrypt
+            if column not in dataframe.columns
+        ]
+        if missing_columns and dataframe.empty and len(dataframe.columns) == 0:
+            # Preserve the source's existing empty-data policy when OData has no schema.
+            return dataframe
+        if missing_columns:
+            message = f"Configured Cornerstone encryption columns are missing: {missing_columns}"
+            raise ValueError(message)
+
+        encrypted = dataframe.copy()
+        for column in self._columns_to_encrypt:
+            encrypted[column] = encrypted[column].map(
+                lambda value, column_name=column: self._encrypt_scalar(
+                    column_name, value
+                )
+            )
+        return encrypted
+
+    def _encrypt_scalar(self, column: str, value: object) -> object:
+        """Fernet-encrypt a JSON-compatible scalar, preserving nulls."""
+        item = getattr(value, "item", None)
+        if callable(item):
+            value = item()
+        if (
+            value is None
+            or value is pd.NA
+            or value is pd.NaT
+            or (isinstance(value, float) and math.isnan(value))
+        ):
+            return value
+        if not isinstance(value, (str | int | float | bool)):
+            message = (
+                f"Could not encrypt a value in configured Cornerstone column {column!r}"
+            )
+            raise TypeError(message)
+        fernet = self._encryption_fernet
+        if fernet is None:
+            message = "Encryption key is unavailable"
+            raise ValueError(message)
+        try:
+            serialized = json.dumps(
+                value,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+            return fernet.encrypt(serialized).decode("ascii")
+        # Fail closed for every serialization or cryptographic failure.
+        except Exception:
+            message = (
+                f"Could not encrypt a value in configured Cornerstone column {column!r}"
+            )
+            raise ValueError(message) from None
 
     @property
     def headers(self) -> dict[str, str]:
@@ -451,7 +560,7 @@ class Cornerstone(Source):
         records = self._query_records()
         if not records:
             self._handle_if_empty(if_empty=if_empty)
-        return pd.DataFrame.from_records(records)
+        return self._encrypt_dataframe(pd.DataFrame.from_records(records))
 
     def to_json(self) -> dict[str, Any]:
         """Return records in an OData envelope, or XML text for metadata."""

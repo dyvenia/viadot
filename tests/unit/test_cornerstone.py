@@ -1,8 +1,10 @@
 """Tests for the Cornerstone source connector."""
 
+import json
 import logging
 from unittest.mock import MagicMock
 
+from cryptography.fernet import Fernet
 import pytest
 import requests
 
@@ -303,6 +305,117 @@ def test_source_implements_main_dataframe_and_query_contract():
     )
 
     assert query_source.query() == [(1, "Ada")]
+
+
+def test_encryption_is_applied_after_all_odata_pages_and_only_to_selected_columns():
+    key = Fernet.generate_key()
+    source = _source(
+        resource="users_core",
+        columns_to_encrypt=["name"],
+        encryption_key=key.decode("ascii"),
+    )
+    next_link = f"{BASE_URL}/opaque?skiptoken=second-page"
+    source._session.get.side_effect = [
+        _response(
+            {
+                "value": [{"id": 12, "name": "Ada", "active": True}],
+                "@odata.nextLink": next_link,
+            }
+        ),
+        _response({"value": [{"id": 13, "name": "Lin", "active": False}]}),
+    ]
+
+    encrypted_df = source.to_df()
+    fernet = Fernet(key)
+
+    assert source._session.get.call_count == 2
+    assert encrypted_df["id"].tolist() == [12, 13]
+    assert encrypted_df["active"].tolist() == [True, False]
+    assert all(isinstance(value, str) for value in encrypted_df["name"])
+    assert [
+        json.loads(fernet.decrypt(value.encode("ascii")))
+        for value in encrypted_df["name"]
+    ] == ["Ada", "Lin"]
+
+
+def test_encryption_preserves_nulls_and_json_scalar_types():
+    key = Fernet.generate_key()
+    source = _source(
+        columns_to_encrypt=["Id", "is_current_assignment", "middle_name"],
+        encryption_key=key.decode("ascii"),
+    )
+    source._session.get.return_value = _response(
+        {
+            "value": [
+                {
+                    "Id": 123456789012345,
+                    "is_current_assignment": True,
+                    "middle_name": None,
+                }
+            ]
+        }
+    )
+
+    encrypted_df = source.to_df()
+    fernet = Fernet(key)
+
+    assert (
+        json.loads(fernet.decrypt(encrypted_df.at[0, "Id"].encode())) == 123456789012345
+    )
+    assert (
+        json.loads(fernet.decrypt(encrypted_df.at[0, "is_current_assignment"].encode()))
+        is True
+    )
+    assert encrypted_df.at[0, "middle_name"] is None
+
+
+def test_encryption_is_disabled_without_columns():
+    source = _source()
+    source._session.get.return_value = _response({"value": [{"name": "Ada"}]})
+
+    assert source.to_df().to_dict("records") == [{"name": "Ada"}]
+
+
+def test_encryption_rejects_missing_columns_before_returning_dataframe():
+    source = _source(
+        columns_to_encrypt=["missing"],
+        encryption_key=Fernet.generate_key().decode("ascii"),
+    )
+    source._session.get.return_value = _response({"value": [{"name": "Ada"}]})
+
+    with pytest.raises(ValueError, match="columns are missing"):
+        source.to_df()
+
+
+def test_encryption_fails_closed_for_non_json_scalar_values():
+    source = _source(
+        columns_to_encrypt=["name"],
+        encryption_key=Fernet.generate_key().decode("ascii"),
+    )
+    source._session.get.return_value = _response({"value": [{"name": {"private": 1}}]})
+
+    with pytest.raises(TypeError, match="Could not encrypt a value") as error:
+        source.to_df()
+
+    assert "private" not in str(error.value)
+
+
+def test_encryption_requires_a_valid_key_before_fetching():
+    with pytest.raises(ValueError, match="encryption_key is not a valid Fernet key"):
+        _source(columns_to_encrypt=["name"], encryption_key="not-a-fernet-key")
+
+
+@pytest.mark.parametrize("columns", [[""], ["name", "name"], "name"])
+def test_encryption_rejects_invalid_column_configuration(columns):
+    with pytest.raises(ValueError, match="columns_to_encrypt"):
+        _source(
+            columns_to_encrypt=columns, encryption_key="unused-until-columns-validate"
+        )
+
+
+def test_encryption_requires_key_when_columns_are_configured():
+    with pytest.raises(ValueError, match="encryption_key is required"):
+        _source(columns_to_encrypt=["name"])
 
 
 def test_429_retries_honoring_retry_after(monkeypatch):

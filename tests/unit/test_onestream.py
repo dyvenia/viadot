@@ -503,3 +503,52 @@ def test_to_df_with_custom_subst_vars(mock_execute, onestream_instance):
         adapter_name="TestAdapter",
         custom_subst_vars=custom_subst_vars,
     )
+
+
+@patch("viadot.sources.onestream.handle_api_request")
+def test_run_data_management_seq_payload(mock_handle_request, onestream_instance):
+    """Test DM sequence payload with workspace and multiple selections."""
+    onestream_instance._run_data_management_seq(
+        dm_seq_name="TestSeq",
+        workspace_name="TestWorkspace",
+        custom_subst_vars={
+            "apiExtract_Entity": ["C#Local", "C#EUR"],
+            "apiExtract_Year": "2025",
+        },
+    )
+
+    call_args = mock_handle_request.call_args
+    assert "/api/DataManagement/ExecuteSequence" in call_args.kwargs["url"]
+    payload = json.loads(call_args.kwargs["data"])
+    assert payload["SequenceName"] == "TestSeq"
+    assert payload["WorkspaceName"] == "TestWorkspace"
+    assert payload["CustomSubstVarsAsCommaSeparatedPairs"] == (
+        "apiExtract_Entity=[C#Local, C#EUR],apiExtract_Year=2025"
+    )
+
+
+@patch("viadot.sources.onestream.handle_api_request")
+def test_run_data_management_seq_without_workspace(
+    mock_handle_request, onestream_instance
+):
+    """Test that WorkspaceName is omitted when not provided."""
+    onestream_instance._run_data_management_seq(dm_seq_name="TestSeq")
+
+    payload = json.loads(mock_handle_request.call_args.kwargs["data"])
+    assert "WorkspaceName" not in payload
+    assert payload["CustomSubstVarsAsCommaSeparatedPairs"] == ""
+
+
+def test_format_dm_subst_var_value(onestream_instance):
+    """Test formatting of DM substitution variable values."""
+    fmt = onestream_instance._format_dm_subst_var_value
+    assert fmt(["C#Local", "C#EUR"]) == "[C#Local, C#EUR]"
+    assert fmt(("A", "B")) == "[A, B]"
+    assert fmt("[C#Local, C#EUR]") == "[C#Local, C#EUR]"
+    assert fmt(2025) == "2025"
+
+
+def test_format_dm_subst_var_value_empty_list_raises(onestream_instance):
+    """Test that an empty selection raises ValueError."""
+    with pytest.raises(ValueError, match="empty list"):
+        onestream_instance._format_dm_subst_var_value([])
