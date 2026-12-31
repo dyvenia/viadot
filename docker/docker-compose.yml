@@ -1,8 +1,9 @@
-version: "3"
-
 services:
   viadot-lite:
-    image: ghcr.io/dyvenia/viadot/viadot-lite:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: viadot-lite
     container_name: viadot-lite
     platform: ${PLATFORM:-linux/amd64}
     volumes:
@@ -13,7 +14,10 @@ services:
     entrypoint: sh ./docker/entrypoint.sh
     restart: "unless-stopped"
   viadot-azure:
-    image: ghcr.io/dyvenia/viadot/viadot-azure:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: viadot-azure
     container_name: viadot-azure
     platform: ${PLATFORM:-linux/amd64}
     volumes:
@@ -24,7 +28,10 @@ services:
     entrypoint: sh ./docker/entrypoint.sh
     restart: "unless-stopped"
   viadot-aws:
-    image: ghcr.io/dyvenia/viadot/viadot-aws:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: viadot-aws
     platform: ${PLATFORM:-linux/amd64}
     container_name: viadot-aws
     volumes:

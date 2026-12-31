@@ -149,7 +149,6 @@ The release workflow will:
 
 - create a [release](https://github.com/dyvenia/viadot/releases) on GitHub with auto-generated changelog
 - publish [the package](https://pypi.org/project/viadot2/) to PyPI
-- publish [Docker images](https://github.com/orgs/dyvenia/packages?repo_name=viadot) to ghcr.io
 
 #### Building the docs
 
