@@ -21,7 +21,6 @@ def sap_odbc_to_parquet(
     if_exists: Literal["append", "replace", "skip"] = "replace",
     query: str | None = None,
     credentials_secret: str | None = None,
-    config_key: str = "SAP_OBDC",
 ) -> None:
     """Download a pandas `DataFrame` from SAP ODBC load it into Parquet file.
 
@@ -38,7 +37,6 @@ def sap_odbc_to_parquet(
     """
     df = sap_odbc_to_df(
         query=query,
-        config_key=config_key,
         credentials_secret=credentials_secret,
     )
 
