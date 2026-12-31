@@ -44,6 +44,7 @@ from .vid_club import VidClub
 
 
 __all__ = [
+    "SAPOBDC",
     "SMB",
     "TM1",
     "AzureSQL",

@@ -49,6 +49,10 @@ from .redshift_spectrum import df_to_redshift_spectrum
 from .s3 import s3_upload_file
 from .salesforce import salesforce_to_df
 from .sap_bw import sap_bw_to_df
+from .sap_odbc import (
+    sap_odbc_query,
+    sap_odbc_to_df,
+)
 from .sap_rfc import sap_rfc_to_df
 from .sftp import sftp_list, sftp_to_df
 from .sharepoint import (
@@ -111,6 +115,8 @@ __all__ = [
     "s3_upload_file",
     "salesforce_to_df",
     "sap_bw_to_df",
+    "sap_odbc_query",
+    "sap_odbc_to_df",
     "sap_rfc_to_df",
     "sftp_list",
     "sftp_to_df",
